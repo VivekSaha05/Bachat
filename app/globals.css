@@ -1,0 +1,220 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Bachat design tokens.
+ *
+ * - One accent (indigo) for actions, focus and selection.
+ * - Neutral greys for everything else.
+ * - Status colours (success / warning / danger) are reserved for meaning only.
+ * - Category-type colours come from a CVD-validated palette, ordered so that
+ *   neighbouring donut segments stay distinguishable (see lib/category-types.ts).
+ * - Dark mode is its own palette, not an inversion: near-black surfaces, soft
+ *   borders, status and data colours re-stepped for contrast on dark.
+ */
+:root {
+  --radius: 0.75rem;
+
+  --background: #fafafa;
+  --foreground: #0a0a0a;
+  --card: #ffffff;
+  --card-foreground: #0a0a0a;
+  --popover: #ffffff;
+  --popover-foreground: #0a0a0a;
+
+  --primary: #4f46e5;
+  --primary-foreground: #ffffff;
+  --secondary: #f4f4f5;
+  --secondary-foreground: #18181b;
+  --muted: #f4f4f5;
+  --muted-foreground: #63636b;
+  --accent: #f4f4f5;
+  --accent-foreground: #18181b;
+  --destructive: #dc2626;
+
+  --border: #e7e7ea;
+  /* Form-control borders must reach 3:1 against the card (WCAG 1.4.11). */
+  --input: #8f8f98;
+  --ring: #6366f1;
+
+  /* Status: text-safe ink (>= 4.5:1 on card), soft tint background, solid fill for bars. */
+  --success: #15803d;
+  --success-soft: #f0fdf4;
+  --success-fill: #16a34a;
+  --warning: #b45309;
+  --warning-soft: #fffbeb;
+  --warning-fill: #f59e0b;
+  --danger: #c81e1e;
+  --danger-soft: #fef2f2;
+  --danger-fill: #ef4444;
+
+  /* Category colours — one per type: mandatory=teal, needs=blue, lifestyle=pink, savings=violet (validated light steps). */
+  --cat-teal: #00b894;
+  --cat-blue: #257de0;
+  --cat-pink: #ee7fac;
+  --cat-violet: #6a4ce2;
+
+  /* Charts (recharts reads these). */
+  --chart-grid: #e7e7e7;
+  --chart-axis: #c2c2c2;
+
+  --sidebar: #ffffff;
+  --sidebar-foreground: #0a0a0a;
+  --sidebar-border: #e7e7ea;
+}
+
+.dark {
+  --background: #0a0a0a;
+  --foreground: #ededed;
+  --card: #111111;
+  --card-foreground: #ededed;
+  --popover: #161616;
+  --popover-foreground: #ededed;
+
+  --primary: #818cf8;
+  --primary-foreground: #0b0b1a;
+  --secondary: #1c1c1e;
+  --secondary-foreground: #ededed;
+  --muted: #1a1a1a;
+  --muted-foreground: #a1a1aa;
+  --accent: #1f1f22;
+  --accent-foreground: #ededed;
+  --destructive: #dc2626;
+
+  --border: rgb(255 255 255 / 0.08);
+  --input: rgb(255 255 255 / 0.34);
+  --ring: #818cf8;
+
+  --success: #4ade80;
+  --success-soft: rgb(34 197 94 / 0.12);
+  --success-fill: #22c55e;
+  --warning: #fbbf24;
+  --warning-soft: rgb(245 158 11 / 0.12);
+  --warning-fill: #f59e0b;
+  --danger: #f87171;
+  --danger-soft: rgb(239 68 68 / 0.12);
+  --danger-fill: #ef4444;
+
+  /* Category colours (validated dark steps). */
+  --cat-teal: #00a888;
+  --cat-blue: #338ced;
+  --cat-pink: #e24d8b;
+  --cat-violet: #9887ef;
+
+  --chart-grid: #262626;
+  --chart-axis: #474747;
+
+  --sidebar: #0a0a0a;
+  --sidebar-foreground: #ededed;
+  --sidebar-border: rgb(255 255 255 / 0.08);
+}
+
+@theme inline {
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-success-fill: var(--success-fill);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-warning-fill: var(--warning-fill);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-danger-fill: var(--danger-fill);
+
+  --color-cat-teal: var(--cat-teal);
+  --color-cat-blue: var(--cat-blue);
+  --color-cat-pink: var(--cat-pink);
+  --color-cat-violet: var(--cat-violet);
+
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+
+  --animate-fade-in: fade-in 180ms ease-out;
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+      transform: translateY(4px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    -webkit-tap-highlight-color: transparent;
+    text-size-adjust: 100%;
+  }
+  body {
+    @apply bg-background text-foreground antialiased;
+    font-feature-settings: "cv11", "ss01";
+  }
+  /* Keep the browser's own controls (scrollbars, date inputs) in the right theme. */
+  :root {
+    color-scheme: light;
+  }
+  .dark {
+    color-scheme: dark;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+@layer utilities {
+  /* Every amount in the app uses tabular figures so columns of money line up. */
+  .num {
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.01em;
+  }
+  .safe-bottom {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

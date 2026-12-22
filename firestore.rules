@@ -1,0 +1,190 @@
+rules_version = '2';
+
+// Bachat — every document lives under users/{uid} and only that signed-in user can touch it.
+// Everything not matched below is denied.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- helpers ----------
+
+    function isOwner(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+
+    // ₹100 crore in paise. Amounts are always integer paise.
+    function maxPaise() {
+      return 100000000000;
+    }
+
+    function isPositivePaise(v) {
+      return v is int && v > 0 && v <= maxPaise();
+    }
+
+    function isOptionalPaise(v) {
+      return v == null || isPositivePaise(v);
+    }
+
+    function isISODate(v) {
+      return v is string && v.matches('^[0-9]{4}-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$');
+    }
+
+    function isMonthKey(v) {
+      return v is string && v.matches('^[0-9]{4}-(0[1-9]|1[0-2])$');
+    }
+
+    // `month` must be the month of `date`, so month queries never miss an entry.
+    function monthMatchesDate(d) {
+      return d.date.matches('^' + d.month + '-[0-9]{2}$');
+    }
+
+    function isShortString(v, min, max) {
+      return v is string && v.size() >= min && v.size() <= max;
+    }
+
+    function exactKeys(d, required, optional) {
+      return d.keys().hasAll(required) && d.keys().hasOnly(required.concat(optional));
+    }
+
+    // createdAt is set by the server once and never changes; updatedAt is set by the server on every write.
+    function timestampsOnCreate(d) {
+      return d.createdAt == request.time && d.updatedAt == request.time;
+    }
+
+    function timestampsOnUpdate(d) {
+      return d.createdAt == resource.data.createdAt && d.updatedAt == request.time;
+    }
+
+    function optionalTimestamp(d, key) {
+      return !(key in d) || d[key] is timestamp;
+    }
+
+    // ---------- users/{uid} ----------
+
+    function validSettings(s) {
+      return s is map
+        && exactKeys(s, ['theme', 'monthlySalaryDefault', 'creditCardMode', 'weekStartsOn'], [])
+        && s.theme in ['light', 'dark', 'system']
+        && isOptionalPaise(s.monthlySalaryDefault)
+        && s.creditCardMode in ['perPurchase', 'billOnly']
+        && s.weekStartsOn in [0, 1];
+    }
+
+    function validProfile(d) {
+      return exactKeys(d, ['displayName', 'email', 'createdAt', 'onboarded', 'settings', 'paymentMethods'], [])
+        && isShortString(d.displayName, 0, 80)
+        && isShortString(d.email, 0, 320)
+        && d.createdAt is timestamp
+        && d.onboarded is bool
+        && validSettings(d.settings)
+        && d.paymentMethods is list
+        && d.paymentMethods.size() >= 1
+        && d.paymentMethods.size() <= 20;
+    }
+
+    match /users/{uid} {
+      allow read: if isOwner(uid);
+      allow create: if isOwner(uid)
+        && validProfile(request.resource.data)
+        && request.resource.data.createdAt == request.time;
+      allow update: if isOwner(uid)
+        && validProfile(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isOwner(uid);
+
+      // ---------- categories ----------
+
+      function validCategory(d) {
+        return exactKeys(d,
+            ['name', 'type', 'monthlyBudget', 'icon', 'color', 'order', 'archived', 'isDefault'],
+            ['createdAt', 'updatedAt'])
+          && isShortString(d.name, 1, 60)
+          && d.type in ['mandatory', 'needs', 'lifestyle', 'savings']
+          && isOptionalPaise(d.monthlyBudget)
+          && isShortString(d.icon, 1, 40)
+          && d.color in ['teal', 'blue', 'pink', 'violet']
+          && d.order is number
+          && d.archived is bool
+          && d.isDefault is bool
+          && optionalTimestamp(d, 'createdAt')
+          && optionalTimestamp(d, 'updatedAt');
+      }
+
+      match /categories/{categoryId} {
+        allow read: if isOwner(uid);
+        allow create, update: if isOwner(uid) && validCategory(request.resource.data);
+        // The app archives categories that have expenses instead of deleting them.
+        allow delete: if isOwner(uid);
+      }
+
+      // ---------- expenses ----------
+
+      function validExpense(d) {
+        return exactKeys(d,
+            ['date', 'month', 'amount', 'categoryId', 'paymentMethod', 'note', 'createdAt', 'updatedAt'],
+            [])
+          && isISODate(d.date)
+          && isMonthKey(d.month)
+          && monthMatchesDate(d)
+          && isPositivePaise(d.amount)
+          && isShortString(d.categoryId, 1, 100)
+          && isShortString(d.paymentMethod, 1, 40)
+          && isShortString(d.note, 0, 200);
+      }
+
+      match /expenses/{expenseId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid)
+          && validExpense(request.resource.data)
+          && timestampsOnCreate(request.resource.data);
+        allow update: if isOwner(uid)
+          && validExpense(request.resource.data)
+          && timestampsOnUpdate(request.resource.data);
+        allow delete: if isOwner(uid);
+      }
+
+      // ---------- incomes ----------
+
+      function validIncome(d) {
+        return exactKeys(d, ['date', 'month', 'amount', 'source', 'note', 'createdAt', 'updatedAt'], [])
+          && isISODate(d.date)
+          && isMonthKey(d.month)
+          && monthMatchesDate(d)
+          && isPositivePaise(d.amount)
+          && d.source in ['salary', 'bonus', 'freelance', 'refund', 'interest', 'other']
+          && isShortString(d.note, 0, 200);
+      }
+
+      match /incomes/{incomeId} {
+        allow read: if isOwner(uid);
+        allow create: if isOwner(uid)
+          && validIncome(request.resource.data)
+          && timestampsOnCreate(request.resource.data);
+        allow update: if isOwner(uid)
+          && validIncome(request.resource.data)
+          && timestampsOnUpdate(request.resource.data);
+        allow delete: if isOwner(uid);
+      }
+
+      // ---------- recurring bills ----------
+
+      function validBill(d) {
+        return exactKeys(d,
+            ['name', 'categoryId', 'expectedAmount', 'dueDay', 'active'],
+            ['createdAt', 'updatedAt'])
+          && isShortString(d.name, 1, 60)
+          && isShortString(d.categoryId, 1, 100)
+          && isPositivePaise(d.expectedAmount)
+          && d.dueDay is int && d.dueDay >= 1 && d.dueDay <= 31
+          && d.active is bool
+          && optionalTimestamp(d, 'createdAt')
+          && optionalTimestamp(d, 'updatedAt');
+      }
+
+      match /recurringBills/{billId} {
+        allow read: if isOwner(uid);
+        allow create, update: if isOwner(uid) && validBill(request.resource.data);
+        allow delete: if isOwner(uid);
+      }
+    }
+  }
+}

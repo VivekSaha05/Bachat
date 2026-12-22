@@ -1,0 +1,160 @@
+/**
+ * Date helpers. The app's calendar is Asia/Kolkata. Dates are stored as plain
+ * "YYYY-MM-DD" strings and months as "YYYY-MM", so they never shift with the
+ * viewer's timezone. Only `todayISO()` looks at the clock; everything else is pure
+ * calendar arithmetic on those strings.
+ */
+import { addDays, addMonths, format, getDaysInMonth, isValid, parse } from "date-fns";
+
+export const APP_TIME_ZONE = "Asia/Kolkata";
+
+/** "2026-12-21" */
+export type ISODate = string;
+/** "2026-12" */
+export type MonthKey = string;
+
+const ISO_DATE = /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/;
+const MONTH_KEY = /^\d{4}-(0[1-9]|1[0-2])$/;
+
+const kolkataParts = new Intl.DateTimeFormat("en-CA", {
+  timeZone: APP_TIME_ZONE,
+  year: "numeric",
+  month: "2-digit",
+  day: "2-digit",
+});
+
+export function isISODate(value: unknown): value is ISODate {
+  if (typeof value !== "string" || !ISO_DATE.test(value)) return false;
+  const [y, m, d] = value.split("-").map(Number) as [number, number, number];
+  return d <= getDaysInMonth(new Date(y, m - 1, 1));
+}
+
+export function isMonthKey(value: unknown): value is MonthKey {
+  return typeof value === "string" && MONTH_KEY.test(value);
+}
+
+/** Today's date in India, whatever timezone the device is in. */
+export function todayISO(now: Date = new Date()): ISODate {
+  const parts = kolkataParts.formatToParts(now);
+  const get = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((p) => p.type === type)?.value ?? "";
+  return `${get("year")}-${get("month")}-${get("day")}`;
+}
+
+export function currentMonthKey(now: Date = new Date()): MonthKey {
+  return monthKeyOf(todayISO(now));
+}
+
+export function monthKeyOf(date: ISODate): MonthKey {
+  return date.slice(0, 7);
+}
+
+/** Local-midnight Date for formatting and calendar maths (never for storage). */
+export function isoToDate(date: ISODate): Date {
+  const d = parse(date, "yyyy-MM-dd", new Date(2000, 0, 1));
+  if (!isValid(d)) throw new RangeError(`Invalid date: ${date}`);
+  return d;
+}
+
+export function dateToISO(date: Date): ISODate {
+  return format(date, "yyyy-MM-dd");
+}
+
+function monthToDate(month: MonthKey): Date {
+  const d = parse(month, "yyyy-MM", new Date(2000, 0, 1));
+  if (!isValid(d)) throw new RangeError(`Invalid month: ${month}`);
+  return d;
+}
+
+/** "21 Dec 2026" */
+export function formatDate(date: ISODate): string {
+  return format(isoToDate(date), "d MMM yyyy");
+}
+
+/** "21 Dec" */
+export function formatDayMonth(date: ISODate): string {
+  return format(isoToDate(date), "d MMM");
+}
+
+/** "December 2026" */
+export function formatMonthLabel(month: MonthKey): string {
+  return format(monthToDate(month), "MMMM yyyy");
+}
+
+/** "Dec 2026" */
+export function formatMonthShort(month: MonthKey): string {
+  return format(monthToDate(month), "MMM yyyy");
+}
+
+/** "Dec" */
+export function formatMonthName(month: MonthKey, style: "short" | "long" = "short"): string {
+  return format(monthToDate(month), style === "short" ? "MMM" : "MMMM");
+}
+
+export function addMonthsToKey(month: MonthKey, amount: number): MonthKey {
+  return format(addMonths(monthToDate(month), amount), "yyyy-MM");
+}
+
+export function addDaysToISO(date: ISODate, amount: number): ISODate {
+  return dateToISO(addDays(isoToDate(date), amount));
+}
+
+export function yesterdayISO(today: ISODate): ISODate {
+  return addDaysToISO(today, -1);
+}
+
+export function daysInMonthKey(month: MonthKey): number {
+  return getDaysInMonth(monthToDate(month));
+}
+
+export function monthRange(month: MonthKey): { start: ISODate; end: ISODate } {
+  return {
+    start: `${month}-01`,
+    end: `${month}-${String(daysInMonthKey(month)).padStart(2, "0")}`,
+  };
+}
+
+export type MonthRelation = "past" | "current" | "future";
+
+export function monthRelation(month: MonthKey, today: ISODate): MonthRelation {
+  const current = monthKeyOf(today);
+  if (month === current) return "current";
+  return month < current ? "past" : "future";
+}
+
+/**
+ * Days left to spend in the month, counting today.
+ * Current month → remaining days including today; future month → all of its days; past → 0.
+ */
+export function daysRemainingInMonth(month: MonthKey, today: ISODate): number {
+  const relation = monthRelation(month, today);
+  if (relation === "past") return 0;
+  const total = daysInMonthKey(month);
+  if (relation === "future") return total;
+  const day = Number(today.slice(8, 10));
+  return total - day + 1;
+}
+
+/** "Today", "Yesterday", "Sat, 19 Dec", or "Sat, 19 Dec 2025" for another year. */
+export function dayLabel(date: ISODate, today: ISODate): string {
+  if (date === today) return "Today";
+  if (date === yesterdayISO(today)) return "Yesterday";
+  const pattern = date.slice(0, 4) === today.slice(0, 4) ? "EEE, d MMM" : "EEE, d MMM yyyy";
+  return format(isoToDate(date), pattern);
+}
+
+/** The `count` months ending at (and including) `end`, oldest first. */
+export function lastNMonths(end: MonthKey, count: number): MonthKey[] {
+  return Array.from({ length: count }, (_, i) => addMonthsToKey(end, i - (count - 1)));
+}
+
+/** 0 = Sunday … 6 = Saturday, for a stored date (no timezone involved). */
+export function dayOfWeek(date: ISODate): number {
+  return isoToDate(date).getDay();
+}
+
+/** Clamp a bill's due day (1–31) to the month: due day 31 in February → 28/29. */
+export function dueDateInMonth(month: MonthKey, dueDay: number): ISODate {
+  const day = Math.min(Math.max(1, Math.trunc(dueDay)), daysInMonthKey(month));
+  return `${month}-${String(day).padStart(2, "0")}`;
+}

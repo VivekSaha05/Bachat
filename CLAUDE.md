@@ -1,0 +1,25 @@
+# Bachat: notes for Claude
+
+@AGENTS.md
+
+Bachat is a personal salary and expense tracker (Next.js 16 + Firebase), built in 4 phases.
+**Before starting any work, read [docs/PROJECT_CONTEXT.md](docs/PROJECT_CONTEXT.md)** (current
+state, architecture, decisions, remaining work) and [docs/SPEC.md](docs/SPEC.md) (the original
+requirements). Phase 1 is done; Phase 2 is next.
+
+## Rules
+
+- **Phases:** build one phase at a time and stop after each for the owner's review. Don't start the
+  next phase without their go-ahead.
+- **Personal project:** use only the owner's personal accounts and the public npm registry.
+  `package-lock.json` may only reference `registry.npmjs.org`.
+- **Money** is integer paise, via `lib/money.ts` only. **Dates** are `YYYY-MM-DD` in Asia/Kolkata via
+  `lib/dates.ts`, and every entry also stores `month: "YYYY-MM"`.
+- **All dashboard and budget math** goes in `lib/calc.ts`, as pure functions with Vitest tests.
+- **zod** for every form and every Firestore converter (`lib/schemas.ts`). No `any`.
+- **Firestore rules use exact key lists:** a new field needs `firestore.rules` + `lib/schemas.ts` +
+  the writer changed together, then the rules re-published.
+- Keep `typescript` on `~6.0` (`eslint-config-next` peer range).
+- **Done means** `npm test`, `npm run typecheck`, `npm run lint`, `npm run format:check` and
+  `npm run build` all pass, and UI changes have been checked in light and dark at 360px and desktop
+  widths.
