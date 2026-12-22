@@ -54,7 +54,7 @@ export function MonthSwitcher({ className }: { className?: string }) {
             >
               <ChevronLeft />
             </Button>
-            <span className="num text-sm font-semibold" aria-live="polite">
+            <span className="num text-sm font-bold" aria-live="polite">
               {year}
             </span>
             <Button

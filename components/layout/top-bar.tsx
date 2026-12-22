@@ -11,7 +11,7 @@ export function TopBar() {
   const withMonth = useHrefWithMonth();
 
   return (
-    <header className="sticky top-0 z-30 border-b bg-background/85 backdrop-blur-md supports-[backdrop-filter]:bg-background/70">
+    <header className="sticky top-0 z-30 border-b bg-background">
       <div className="mx-auto flex h-14 w-full max-w-5xl items-center gap-2 px-3 sm:px-6">
         <Link
           href={withMonth("/dashboard")}

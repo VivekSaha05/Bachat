@@ -31,12 +31,16 @@ function Tab({ item, active, href }: { item: NavItem; active: boolean; href: str
     <Link
       href={href}
       aria-current={active ? "page" : undefined}
-      className={cn(
-        tabClass,
-        active ? "text-primary" : "text-muted-foreground hover:text-foreground",
-      )}
+      className={cn(tabClass, active ? "text-link" : "text-muted-foreground hover:text-foreground")}
     >
-      <Icon className="size-[22px]" strokeWidth={active ? 2.25 : 2} aria-hidden />
+      <span
+        className={cn(
+          "flex h-7 w-12 items-center justify-center rounded-full transition-colors duration-200",
+          active && "bg-primary/15",
+        )}
+      >
+        <Icon className="size-[21px]" strokeWidth={active ? 2.25 : 2} aria-hidden />
+      </span>
       {item.shortLabel}
     </Link>
   );
@@ -53,10 +57,7 @@ export function BottomNav({ className }: { className?: string }) {
     <>
       <nav
         aria-label="Main"
-        className={cn(
-          "fixed inset-x-0 bottom-0 z-40 border-t bg-background/90 backdrop-blur-md supports-[backdrop-filter]:bg-background/75",
-          className,
-        )}
+        className={cn("fixed inset-x-0 bottom-0 z-40 border-t bg-background", className)}
       >
         <div className="safe-bottom mx-auto grid h-[calc(4rem+env(safe-area-inset-bottom))] max-w-md grid-cols-5 items-start px-2">
           <div className="contents">
@@ -101,7 +102,7 @@ export function BottomNav({ className }: { className?: string }) {
               className={cn(
                 tabClass,
                 "w-full",
-                moreActive ? "text-primary" : "text-muted-foreground hover:text-foreground",
+                moreActive ? "text-link" : "text-muted-foreground hover:text-foreground",
               )}
             >
               <Ellipsis className="size-[22px]" aria-hidden />
@@ -129,7 +130,7 @@ export function BottomNav({ className }: { className?: string }) {
                     aria-current={active ? "page" : undefined}
                     className={cn(
                       "flex h-12 items-center gap-3 rounded-xl px-3 text-[15px] font-medium outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
-                      active ? "bg-primary/10 text-primary" : "hover:bg-accent",
+                      active ? "bg-primary/10 text-link" : "hover:bg-accent",
                     )}
                   >
                     <Icon className="size-5 text-muted-foreground" aria-hidden />

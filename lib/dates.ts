@@ -66,6 +66,19 @@ function monthToDate(month: MonthKey): Date {
   return d;
 }
 
+const kolkataHour = new Intl.DateTimeFormat("en-GB", {
+  timeZone: APP_TIME_ZONE,
+  hour: "2-digit",
+  hourCycle: "h23",
+});
+
+/** "Good morning" / "Good afternoon" / "Good evening", by the time in India. */
+export function greeting(now: Date = new Date()): string {
+  const hour = Number(kolkataHour.format(now));
+  if (hour >= 4 && hour < 12) return "Good morning";
+  return hour >= 12 && hour < 17 ? "Good afternoon" : "Good evening";
+}
+
 /** "21 Dec 2026" */
 export function formatDate(date: ISODate): string {
   return format(isoToDate(date), "d MMM yyyy");

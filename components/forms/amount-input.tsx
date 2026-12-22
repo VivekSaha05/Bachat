@@ -33,7 +33,7 @@ export function AmountInput({
         className={cn(
           "num",
           hero
-            ? "h-16 rounded-xl pl-11 text-3xl font-semibold tracking-tight md:h-16 md:text-3xl"
+            ? "h-16 rounded-xl pl-11 text-3xl font-extrabold tracking-tight md:h-16 md:text-3xl"
             : "pl-7",
         )}
         {...props}

@@ -5,8 +5,8 @@
 A calm, personal salary & expense tracker: see how much of your salary you spend, on what,
 and what to cut. Next.js (App Router) + Firebase (Auth + Firestore), designed mobile-first.
 
-> **Status: Phase 1 of 4** — project setup, design system, app shell, auth + route protection,
-> onboarding and category seeding. Quick Add, Transactions and the Dashboard come in Phase 2.
+> **Status: Phase 2 of 4** — accounts, onboarding, Quick Add, Transactions and the Dashboard work.
+> Budgets and Bills come in Phase 3, Insights and CSV in Phase 4.
 
 ## Run it locally
 
@@ -74,8 +74,9 @@ needs Java 21+. Set `NEXT_PUBLIC_FIREBASE_USE_EMULATORS=true` in `.env.local` to
 - **zod schemas** (`lib/schemas.ts`) are shared by forms and Firestore converters, so bad data is
   rejected on the way in and repaired or skipped on the way out.
 - **Offline**: Firestore's persistent multi-tab cache is on; signing out clears the device's cache.
-- **Colours**: one indigo accent; category colour is by type (Mandatory teal, Needs blue, Lifestyle
-  pink, Savings violet) from a colour-blind-checked palette; green/amber/red are reserved for status.
+- **Look**: Manrope, on a midnight / electric blue / cyan palette. Category colour is by type
+  (Mandatory teal, Needs blue, Lifestyle pink, Savings violet) and colour-blind checked; status
+  colours always come with an icon or label.
 
 ```
 app/(auth)/        login, signup, forgot-password (guest-only)

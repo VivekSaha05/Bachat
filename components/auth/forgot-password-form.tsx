@@ -36,7 +36,7 @@ export function ForgotPasswordForm() {
   const backToLogin = (
     <Link
       href="/login"
-      className="inline-flex items-center gap-1.5 font-medium text-primary underline-offset-4 hover:underline"
+      className="inline-flex items-center gap-1.5 font-medium text-link underline-offset-4 hover:underline"
     >
       <ArrowLeft className="size-4" aria-hidden /> Back to log in
     </Link>

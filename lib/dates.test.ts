@@ -10,6 +10,7 @@ import {
   formatDate,
   formatMonthLabel,
   formatMonthShort,
+  greeting,
   isISODate,
   isMonthKey,
   lastNMonths,
@@ -131,5 +132,17 @@ describe("days remaining", () => {
     expect(monthRelation("2026-11", today)).toBe("past");
     expect(monthRelation("2025-12", today)).toBe("past");
     expect(monthRelation("2027-01", today)).toBe("future");
+  });
+});
+
+describe("greeting", () => {
+  it.each([
+    ["2026-12-20T22:29:00Z", "Good evening"], // 3:59 am
+    ["2026-12-20T22:30:00Z", "Good morning"], // 4:00 am
+    ["2026-12-21T06:30:00Z", "Good afternoon"], // noon
+    ["2026-12-21T11:30:00Z", "Good evening"], // 5:00 pm
+    ["2026-12-21T18:30:00Z", "Good evening"], // midnight
+  ])("%s is %s in India", (now, expected) => {
+    expect(greeting(new Date(now))).toBe(expected);
   });
 });

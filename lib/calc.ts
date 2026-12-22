@@ -1,0 +1,310 @@
+/**
+ * Every dashboard and budget formula, as pure functions on integer paise.
+ * Savings are money put away, not spending: they are always counted separately.
+ */
+import type { CategoryType, SpendingType } from "@/lib/category-types";
+import { SPENDING_TYPES } from "@/lib/category-types";
+import {
+  addMonthsToKey,
+  daysInMonthKey,
+  daysRemainingInMonth,
+  monthRelation,
+  type ISODate,
+  type MonthKey,
+} from "@/lib/dates";
+import { CREDIT_CARD_METHOD_ID } from "@/lib/defaults";
+import { sumPaise, type Paise } from "@/lib/money";
+import type { Category, Expense, Income } from "@/types";
+
+type ExpenseLike = Pick<Expense, "amount" | "categoryId" | "paymentMethod">;
+type IncomeLike = Pick<Income, "amount">;
+
+/**
+ * An expense whose category can't be found still counts as spending, as lifestyle
+ * (the type of "Other / Misc"), so the totals always add up.
+ */
+const UNKNOWN_CATEGORY_TYPE: SpendingType = "lifestyle";
+
+/** part ÷ whole, or null when there is nothing to compare with. */
+export function ratio(part: Paise, whole: Paise): number | null {
+  return whole > 0 ? part / whole : null;
+}
+
+export function totalIncome(incomes: readonly IncomeLike[]): Paise {
+  return sumPaise(incomes.map((i) => i.amount));
+}
+
+export function creditCardSpend(expenses: readonly ExpenseLike[]): Paise {
+  return sumPaise(
+    expenses.filter((e) => e.paymentMethod === CREDIT_CARD_METHOD_ID).map((e) => e.amount),
+  );
+}
+
+export function totalsByType(
+  expenses: readonly ExpenseLike[],
+  categories: readonly Pick<Category, "id" | "type">[],
+): Record<CategoryType, Paise> {
+  const typeOf = new Map(categories.map((c) => [c.id, c.type]));
+  const totals: Record<CategoryType, Paise> = { mandatory: 0, needs: 0, lifestyle: 0, savings: 0 };
+  for (const e of expenses) totals[typeOf.get(e.categoryId) ?? UNKNOWN_CATEGORY_TYPE] += e.amount;
+  return totals;
+}
+
+/**
+ * What can be spent each day without going over. Whole paise, rounded down.
+ * null = the month is over ("Month closed").
+ */
+export function safeToSpendPerDay(
+  moneyLeft: Paise,
+  month: MonthKey,
+  today: ISODate,
+): { perDay: Paise; daysLeft: number } | null {
+  if (monthRelation(month, today) === "past") return null;
+  const daysLeft = daysRemainingInMonth(month, today);
+  return { perDay: Math.floor(Math.max(0, moneyLeft) / daysLeft), daysLeft };
+}
+
+export type BudgetStatus = "none" | "onTrack" | "nearLimit" | "over" | "goalMet" | "belowGoal";
+
+/** Compared in whole paise, so exactly 80% and exactly 100% land on the right side. */
+export function budgetStatus(type: CategoryType, spent: Paise, budget: Paise | null): BudgetStatus {
+  if (budget === null || budget <= 0) return "none";
+  if (type === "savings") return spent >= budget ? "goalMet" : "belowGoal";
+  if (spent > budget) return "over";
+  return spent * 100 >= budget * 80 ? "nearLimit" : "onTrack";
+}
+
+export interface CategorySummary {
+  category: Category;
+  spent: Paise;
+  budget: Paise | null;
+  /** budget − spent; null without a budget. */
+  remaining: Paise | null;
+  usedPct: number | null;
+  status: BudgetStatus;
+}
+
+/** One summary per category, in the order given. */
+export function summarizeCategories(
+  expenses: readonly ExpenseLike[],
+  categories: readonly Category[],
+): CategorySummary[] {
+  const spentBy = new Map<string, Paise>();
+  for (const e of expenses) {
+    spentBy.set(e.categoryId, (spentBy.get(e.categoryId) ?? 0) + e.amount);
+  }
+  return categories.map((category) => {
+    const spent = spentBy.get(category.id) ?? 0;
+    const budget = category.monthlyBudget;
+    return {
+      category,
+      spent,
+      budget,
+      remaining: budget === null ? null : budget - spent,
+      usedPct: budget === null ? null : ratio(spent, budget),
+      status: budgetStatus(category.type, spent, budget),
+    };
+  });
+}
+
+/** Spending categories with money in them, highest first. Savings are left out. */
+export function topSpending(summaries: readonly CategorySummary[], limit = 5): CategorySummary[] {
+  return summaries
+    .filter((s) => s.category.type !== "savings" && s.spent > 0)
+    .sort((a, b) => b.spent - a.spent)
+    .slice(0, limit);
+}
+
+/** Spending categories over or near their limit: over first (by how much), then closest to it. */
+export function categoriesToWatch(summaries: readonly CategorySummary[]): CategorySummary[] {
+  const over = summaries.filter((s) => s.status === "over");
+  const near = summaries.filter((s) => s.status === "nearLimit");
+  return [
+    ...over.sort((a, b) => (a.remaining ?? 0) - (b.remaining ?? 0)),
+    ...near.sort((a, b) => (b.usedPct ?? 0) - (a.usedPct ?? 0)),
+  ];
+}
+
+export interface RuleCheck {
+  pct: number;
+  pass: boolean;
+}
+
+/** 50/30/20 check against income; null when there is no income to compare with. */
+export function check503020(
+  income: Paise,
+  byType: Record<CategoryType, Paise>,
+): { needs: RuleCheck; lifestyle: RuleCheck; savings: RuleCheck } | null {
+  if (income <= 0) return null;
+  const essentials = byType.mandatory + byType.needs;
+  return {
+    needs: { pct: essentials / income, pass: essentials * 100 <= income * 50 },
+    lifestyle: { pct: byType.lifestyle / income, pass: byType.lifestyle * 100 <= income * 30 },
+    savings: { pct: byType.savings / income, pass: byType.savings * 100 >= income * 20 },
+  };
+}
+
+export interface MonthSummary {
+  totalIncome: Paise;
+  totalSpent: Paise;
+  saved: Paise;
+  /** Negative = overspent. */
+  moneyLeft: Paise;
+  spentPct: number | null;
+  savedPct: number | null;
+  byType: Record<CategoryType, { amount: Paise; pctOfIncome: number | null }>;
+  safeToSpend: ReturnType<typeof safeToSpendPerDay>;
+  creditCardSpend: Paise;
+  categories: CategorySummary[];
+  biggestSpend: CategorySummary | null;
+  rule503020: ReturnType<typeof check503020>;
+}
+
+export function summarizeMonth({
+  expenses,
+  incomes,
+  categories,
+  month,
+  today,
+}: {
+  expenses: readonly ExpenseLike[];
+  incomes: readonly IncomeLike[];
+  categories: readonly Category[];
+  month: MonthKey;
+  today: ISODate;
+}): MonthSummary {
+  const income = totalIncome(incomes);
+  const totals = totalsByType(expenses, categories);
+  const saved = totals.savings;
+  const totalSpent = sumPaise(SPENDING_TYPES.map((type) => totals[type]));
+  const moneyLeft = income - totalSpent - saved;
+  const summaries = summarizeCategories(expenses, categories);
+  const typeTotal = (type: CategoryType) => ({
+    amount: totals[type],
+    pctOfIncome: ratio(totals[type], income),
+  });
+  return {
+    totalIncome: income,
+    totalSpent,
+    saved,
+    moneyLeft,
+    spentPct: ratio(totalSpent, income),
+    savedPct: ratio(saved, income),
+    byType: {
+      mandatory: typeTotal("mandatory"),
+      needs: typeTotal("needs"),
+      lifestyle: typeTotal("lifestyle"),
+      savings: typeTotal("savings"),
+    },
+    safeToSpend: safeToSpendPerDay(moneyLeft, month, today),
+    creditCardSpend: creditCardSpend(expenses),
+    categories: summaries,
+    biggestSpend: topSpending(summaries, 1)[0] ?? null,
+    rule503020: check503020(income, totals),
+  };
+}
+
+type DatedExpense = Pick<Expense, "amount" | "categoryId" | "date">;
+
+/** Spending (savings left out) for each day of the month; index 0 is the 1st. */
+export function spendingByDay(
+  expenses: readonly DatedExpense[],
+  categories: readonly Pick<Category, "id" | "type">[],
+  month: MonthKey,
+): Paise[] {
+  const savings = new Set(categories.filter((c) => c.type === "savings").map((c) => c.id));
+  const days = new Array<Paise>(daysInMonthKey(month)).fill(0);
+  for (const e of expenses) {
+    if (savings.has(e.categoryId) || !e.date.startsWith(month)) continue;
+    const index = Number(e.date.slice(8, 10)) - 1;
+    days[index] = (days[index] ?? 0) + e.amount;
+  }
+  return days;
+}
+
+/** [1, 2, 3] → [1, 3, 6] */
+export function runningTotals(amounts: readonly Paise[]): Paise[] {
+  let total = 0;
+  return amounts.map((amount) => (total += amount));
+}
+
+export interface SpendingPace {
+  /** Running totals. `current` stops at `day`; `previous` stops when that month ends. */
+  points: { day: number; current: Paise | null; previous: Paise | null }[];
+  /** Compared up to this day: today, or the last day of a month that isn't running. */
+  day: number;
+  current: Paise;
+  previous: Paise;
+  /** current − previous; null when there was no spending last month to compare with. */
+  difference: Paise | null;
+}
+
+/** How fast money is going out, next to the month before. */
+export function spendingPace({
+  expenses,
+  previousExpenses,
+  categories,
+  month,
+  today,
+}: {
+  expenses: readonly DatedExpense[];
+  previousExpenses: readonly DatedExpense[];
+  categories: readonly Pick<Category, "id" | "type">[];
+  month: MonthKey;
+  today: ISODate;
+}): SpendingPace {
+  const current = runningTotals(spendingByDay(expenses, categories, month));
+  const previous = runningTotals(
+    spendingByDay(previousExpenses, categories, addMonthsToKey(month, -1)),
+  );
+  const isCurrent = monthRelation(month, today) === "current";
+  const day = isCurrent ? Number(today.slice(8, 10)) : current.length;
+  const currentTotal = current[day - 1] ?? 0;
+  // A finished month is compared with the whole month before, whatever their lengths.
+  const previousDay = isCurrent ? Math.min(day, previous.length) : previous.length;
+  const previousTotal = previous[previousDay - 1] ?? 0;
+  const hadSpending = (previous.at(-1) ?? 0) > 0;
+  const length = hadSpending ? Math.max(current.length, previous.length) : current.length;
+
+  return {
+    points: Array.from({ length }, (_, i) => ({
+      day: i + 1,
+      current: i < day ? (current[i] ?? null) : null,
+      previous: hadSpending ? (previous[i] ?? null) : null,
+    })),
+    day,
+    current: currentTotal,
+    previous: previousTotal,
+    difference: hadSpending ? currentTotal - previousTotal : null,
+  };
+}
+
+/** Money left at the end of each day: income so far − everything out so far, savings included. */
+export function balanceByDay(
+  expenses: readonly Pick<Expense, "amount" | "date">[],
+  incomes: readonly Pick<Income, "amount" | "date">[],
+  month: MonthKey,
+): Paise[] {
+  const change = new Array<Paise>(daysInMonthKey(month)).fill(0);
+  const add = (date: ISODate, amount: Paise) => {
+    if (!date.startsWith(month)) return;
+    const index = Number(date.slice(8, 10)) - 1;
+    change[index] = (change[index] ?? 0) + amount;
+  };
+  for (const i of incomes) add(i.date, i.amount);
+  for (const e of expenses) add(e.date, -e.amount);
+  return runningTotals(change);
+}
+
+/** All savings goals together; null when no savings category has one. */
+export function savingsGoal(
+  summaries: readonly CategorySummary[],
+): { goal: Paise; saved: Paise; pct: number; remaining: Paise } | null {
+  const withGoal = summaries.filter(
+    (s) => s.category.type === "savings" && !s.category.archived && s.budget !== null,
+  );
+  const goal = sumPaise(withGoal.map((s) => s.budget ?? 0));
+  if (goal <= 0) return null;
+  const saved = sumPaise(withGoal.map((s) => s.spent));
+  return { goal, saved, pct: saved / goal, remaining: Math.max(0, goal - saved) };
+}

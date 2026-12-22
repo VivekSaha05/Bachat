@@ -1,4 +1,4 @@
-import { collection, doc, serverTimestamp, setDoc, updateDoc } from "firebase/firestore";
+import { collection, deleteDoc, doc, serverTimestamp, setDoc, updateDoc } from "firebase/firestore";
 import { getDb } from "@/lib/firebase";
 import { monthKeyOf, type ISODate } from "@/lib/dates";
 import type { IncomeSource, Paise } from "@/types";
@@ -26,16 +26,22 @@ function incomeFields(input: IncomeInput) {
 /**
  * Create an income. The id is known immediately so the UI can update optimistically;
  * `committed` resolves once the server has the write (it waits while offline).
+ * Pass `id` to put a deleted income back (Undo).
  */
 export function addIncome(
   uid: string,
   input: IncomeInput,
+  id?: string,
 ): { id: string; committed: Promise<void> } {
-  const ref = doc(incomesCol(uid));
+  const ref = id ? doc(incomesCol(uid), id) : doc(incomesCol(uid));
   const committed = setDoc(ref, { ...incomeFields(input), createdAt: serverTimestamp() });
   return { id: ref.id, committed };
 }
 
 export async function updateIncome(uid: string, id: string, input: IncomeInput): Promise<void> {
   await updateDoc(doc(incomesCol(uid), id), incomeFields(input));
+}
+
+export async function deleteIncome(uid: string, id: string): Promise<void> {
+  await deleteDoc(doc(incomesCol(uid), id));
 }

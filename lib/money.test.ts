@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   formatINR,
   formatINRCompact,
+  formatINREntry,
   formatINRExact,
   formatINRSigned,
   formatPercent,
@@ -122,5 +123,12 @@ describe("conversions", () => {
     expect(isPaise(100)).toBe(true);
     expect(isPaise(1.5)).toBe(false);
     expect(isPaise("100")).toBe(false);
+  });
+});
+
+describe("formatINREntry", () => {
+  it("shows paise only when there are some", () => {
+    expect(formatINREntry(1_500_00)).toBe("₹1,500");
+    expect(formatINREntry(150_50)).toBe("₹150.50");
   });
 });

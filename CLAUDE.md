@@ -5,7 +5,7 @@
 Bachat is a personal salary and expense tracker (Next.js 16 + Firebase), built in 4 phases.
 **Before starting any work, read [docs/PROJECT_CONTEXT.md](docs/PROJECT_CONTEXT.md)** (current
 state, architecture, decisions, remaining work) and [docs/SPEC.md](docs/SPEC.md) (the original
-requirements). Phase 1 is done; Phase 2 is next.
+requirements). Phases 1 and 2 are built; Phase 3 is next, once the owner has reviewed Phase 2.
 
 ## Rules
 

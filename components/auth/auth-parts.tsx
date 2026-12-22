@@ -22,7 +22,7 @@ export function AuthCard({
     <div className="w-full max-w-sm animate-fade-in">
       <div className="mb-6 flex flex-col items-center text-center">
         <LogoMark className="mb-4 size-11" />
-        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+        <h1 className="text-2xl font-bold tracking-tight">{title}</h1>
         {description ? <p className="mt-1.5 text-sm text-muted-foreground">{description}</p> : null}
       </div>
       <div className="rounded-2xl border bg-card p-5 sm:p-6">{children}</div>

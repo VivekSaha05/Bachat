@@ -3,8 +3,8 @@
 Everything needed to continue building Bachat on another machine, by yourself or with an AI
 assistant. Read this together with [SPEC.md](SPEC.md), the original requirements, word for word.
 
-_Last updated: 22 Dec 2026 · Status: **Phase 1 of 4 done**, connected to a real Firebase project.
-Phase 2 is next._
+_Last updated: 22 Dec 2026 · Status: **Phases 1 and 2 of 4 built**, connected to a real Firebase
+project. Phase 2 is waiting for the owner's review; Phase 3 is next._
 
 ---
 
@@ -27,8 +27,8 @@ Phase 2 is next._
    server: env vars are read only at start-up.
 6. **Check everything is green:**
    `npm test && npm run typecheck && npm run lint && npm run format:check && npm run build`
-   (50 unit tests; build produces 14 static routes).
-7. **Firebase CLI** (needed in Phase 2 to deploy indexes):
+   (97 unit tests; build produces 14 static routes).
+7. **Firebase CLI** (optional, for deploying rules or indexes):
    `npm install -g firebase-tools`, `firebase login` (your personal Google account),
    `firebase use --add` → pick `bachat-f89f8`.
 
@@ -46,6 +46,10 @@ Phase 2 is next._
   `public/brand/`; used as the in-app logo (`components/brand/logo.tsx`), the browser-tab icon
   (`app/icon.svg`) and the iPhone home-screen icon (`app/apple-icon.png`, 180px).
 
+- **Phase 2** (Quick Add, Transactions, Dashboard) and a **full visual redesign** to the owner's
+  palette and Manrope (§6). Checked in light and dark at 360px and 1280px, with every flow clicked
+  through against an offline Firestore cache. **Not yet tried against the real database.**
+
 ### Firebase project: `bachat-f89f8` (Spark / free plan)
 
 | Item                                                | State                                                                                                          |
@@ -55,16 +59,16 @@ Phase 2 is next._
 | Authorized domains                                  | `localhost`, `bachat-f89f8.firebaseapp.com`, `bachat-f89f8.web.app`. **Add the Vercel domain when deploying.** |
 | Firestore database `(default)`                      | ✅ created                                                                                                     |
 | Security rules                                      | ✅ the current `firestore.rules` was published through the console on 22 Dec 2026                              |
-| Composite indexes (`firestore.indexes.json`)        | ❌ **not deployed yet.** Phase 2's month queries need them: `firebase deploy --only firestore:indexes`         |
+| Composite indexes (`firestore.indexes.json`)        | Not deployed, and **not needed so far**: month queries filter on `month` only and sort on the device           |
 | Google sign-in against the real project             | ✅ tested by the owner                                                                                         |
 | Profile + 26 categories visible in Firestore → Data | ⏳ not yet checked                                                                                             |
 | Sign-up with email + password                       | ⏳ not yet tried                                                                                               |
 
 ### Not done yet
 
-- The code is **not in git yet**. Start the repo on the personal laptop (`git init -b main`)
-  with your personal identity and push to your personal GitHub.
-- Phases 2–4 (section 8).
+- Trying Phase 2 with a real account (add, edit, delete, undo).
+- Phases 3–4 (section 8).
+- GitHub and Vercel are handled by the owner.
 
 ---
 
@@ -93,7 +97,7 @@ Phase 2 is next._
 | Theme       | `next-themes` 0.4.6                                                                                                |                                                                                                       |
 | Firebase    | `firebase` 13.5 (modular)                                                                                          | Client SDK only; no Admin SDK, no server code                                                         |
 | Forms       | `react-hook-form` 7.94 + `@hookform/resolvers` 7 + `zod` **4.6**                                                   | zod 4: `{ error: "…" }` instead of `message`, `z.email()`, `.catch()` for repair                      |
-| Charts      | `recharts` 3.11                                                                                                    | Not used yet (Phase 2/4)                                                                              |
+| Charts      | `recharts` 3.11                                                                                                    | Loaded on demand by the pace chart and the ring                                                       |
 | Dates       | `date-fns` 4.4, `react-day-picker` 10                                                                              |                                                                                                       |
 | Icons       | `lucide-react` 1.x                                                                                                 | Brand icons were removed in 1.x (the Google "G" is an inline SVG in `components/auth/auth-parts.tsx`) |
 | Toasts      | `sonner` 2                                                                                                         |                                                                                                       |
@@ -136,7 +140,7 @@ Phase 2 is next._
 
 ```
 app/
-  layout.tsx            root: Geist fonts, metadata ("Bachat"), viewport/theme colours, <Providers>
+  layout.tsx            root: Manrope font, metadata ("Bachat"), viewport/theme colours, <Providers>
   page.tsx              redirects to /dashboard
   (auth)/               login, signup, forgot-password: guest-only (<GuestOnly>)
   (onboarding)/         3-step setup after sign-up (<RequireAuth mode="onboarding">)
@@ -148,18 +152,25 @@ components/
   auth/                 route-guards, setup-notice, auth-parts, login/signup/forgot forms
   brand/logo.tsx        LogoMark (svg tile) and Logo (mark + "Bachat" wordmark)
   categories/           category-icon
-  dashboard/            dashboard-placeholder (Phase 1 welcome card; replace in Phase 2)
+  dashboard/            dashboard-view, money-flow, pace-chart, spending-donut, sparkline,
+                        status-pill
+  entries/              entry-form (add + edit), category-picker, date-field, choice-chip, entry-row,
+                        delete-entry-dialog, month-states (empty / error)
+  transactions/         transactions-view, transaction-filters, month-strip (daily bars)
   forms/amount-input    ₹-prefixed amount field, numeric keypad, Indian-grouping preview; "hero" size
   layout/               app-shell, sidebar, top-bar, bottom-nav, month-switcher, user-menu,
                         page-header, skeletons, coming-soon, nav-items
   onboarding/           onboarding-flow + salary / budgets / card-mode steps
   providers/            providers (theme, tooltip, auth, toaster), auth-provider, theme-sync
-  quick-add/            quick-add-provider (context + "N" shortcut), quick-add-sheet (stub)
+  quick-add/            quick-add-provider (context + "N" shortcut), quick-add-sheet (drawer)
   settings/             settings-view, credit-card-mode-picker, delete-account-dialog
   theme/theme-toggle    Light / Dark / System
-hooks/                  use-auth (useAuth, useSession), use-month, use-categories, use-google-sign-in
+hooks/                  use-auth (useAuth, useSession), use-month, use-categories, use-month-entries,
+                        use-entry-actions, use-google-sign-in
 lib/
   money.ts / dates.ts   (+ .test.ts) all money and date logic
+  calc.ts               (+ .test.ts) every dashboard and budget formula
+  entries.ts            (+ .test.ts) merge, sort, filter and group expenses + income
   schemas.ts            zod: stored docs + form inputs
   defaults.ts           default categories, payment methods, income sources, card modes
   category-types.ts     type labels, colours, Tailwind class maps
@@ -167,7 +178,7 @@ lib/
   firebase.ts           lazy Auth/Firestore init, offline cache, emulators, clearLocalData
   auth.ts               sign-in/up/out, Google, reset, re-auth, delete account, friendly errors
   theme.ts, utils.ts
-  firestore/            refs, converters, profile, incomes, categories (writers live here)
+  firestore/            refs, converters, profile, expenses, incomes, categories (writers live here)
 types/index.ts          types inferred from the zod schemas
 firestore.rules, firestore.indexes.json, firebase.json (emulators: auth 9099, firestore 8080)
 public/brand/           bachat-logo.svg, bachat-logo.png (1024px)
@@ -255,6 +266,8 @@ persistentMultipleTabManager() })` (falls back to `getFirestore` if already init
 
 ### Indexes (`firestore.indexes.json`)
 
+None of these are required by the current queries (single-field equality uses the automatic index).
+
 - `expenses`: `month ASC, date DESC` (month list, newest first)
 - `incomes`: `month ASC, date DESC`
 - `expenses`: `categoryId ASC, month DESC` (per-category history / "does this category have
@@ -274,14 +287,17 @@ setMonth, previous, next, goToCurrent }`.
   device.
 - The theme picked before sign-up is kept when the profile is created.
 
-### Quick Add plumbing (ready for Phase 2)
+### Entries (Phase 2)
 
-- `QuickAddProvider` (inside `AppShell`) offers `useQuickAdd().open(prefill?)` / `close()`.
-- `prefill = { kind?: "expense"|"income", categoryId?, amount? (paise), date?, note? }`, made for
-  Bills' "Mark as paid".
-- Opened by the sidebar "Add entry" button, the mobile "+" button and the **N** key (ignored
-  while typing or when a dialog is open).
-- `components/quick-add/quick-add-sheet.tsx` is a **stub drawer**; Phase 2 replaces its body.
+- `useMonthEntries(month)` returns expenses, incomes, categories and the merged list, with one
+  `loading` and one `error`, so totals never show half-counted.
+- `useQuickAdd()` offers `open(prefill?)`, `edit(entry)`, `confirmDelete(entry)` and `close()`.
+  - `prefill = { kind?, categoryId?, amount? (paise), date?, note? }`, made for Bills' "Mark as paid".
+  - Opened by "Add entry", the mobile "+" and the **N** key (ignored while typing or in a dialog).
+- `useEntryActions()` writes without waiting for the server and shows the toast with **Undo**.
+  Undoing a delete re-creates the entry with the same id.
+- The last payment method is remembered per user in localStorage.
+- An expense with an unknown category counts as lifestyle, so totals always add up.
 
 ### Forms
 
@@ -294,34 +310,41 @@ setMonth, previous, next, goToCurrent }`.
 
 ## 6. Design system
 
-- **Look:** calm and minimal; one accent; neutral greys; status colours only where they carry
-  meaning; no gradients, no stock illustrations.
-  - Cards are `rounded-2xl`, with borders instead of shadows.
-  - Font: Geist; numbers use the `.num` utility (tabular figures).
-- **Tokens:** CSS variables in `app/globals.css` (`:root` light, `.dark` dark), mapped to Tailwind
-  in `@theme inline`.
+The owner replaced the original "minimal, indigo, no gradients" look on 22 Dec 2026. **This section
+overrides the visual design part of SPEC.md.**
 
-| Token                                                         | Light                                         | Dark                                          |
-| ------------------------------------------------------------- | --------------------------------------------- | --------------------------------------------- |
-| background / card                                             | `#fafafa` / `#ffffff`                         | `#0a0a0a` / `#111111`                         |
-| primary (accent: indigo)                                      | `#4f46e5`                                     | `#818cf8` (text on it `#0b0b1a`)              |
-| input border                                                  | `#8f8f98` (3:1 contrast)                      | `rgb(255 255 255 / .34)`                      |
-| success / warning / danger (text-safe)                        | `#15803d` / `#b45309` / `#c81e1e`             | `#4ade80` / `#fbbf24` / `#f87171`             |
-| …each also has `-soft` (tinted background) and `-fill` (bars) |                                               |                                               |
-| category teal / blue / pink / violet                          | `#00b894` / `#257de0` / `#ee7fac` / `#6a4ce2` | `#00a888` / `#338ced` / `#e24d8b` / `#9887ef` |
+- **Look:** clean and flat, following the owner's reference mockup (23 Dec 2026): **no glows,
+  blurs or big shadows**, white icons on solid colour tiles, two headline cards with trend lines, one
+  smooth overview chart, a solid blue savings banner. Charts draw in and amounts count up; all
+  motion respects `prefers-reduced-motion`.
+  - The mockup also shows Goals, Reports and notifications. Those aren't in SPEC.md; ask the owner
+    before building them. The savings banner uses the savings category's monthly goal.
+- **Font: Manrope everywhere.** Wordmark, balance and big amounts 800; page headings and money 700;
+  buttons 600; body 400–500. Numbers use the `.num` utility (tabular figures).
+- **Tokens:** CSS variables in `app/globals.css`, mapped to Tailwind in `@theme inline`. Dark is the
+  owner's palette exactly; light uses the same hues, deepened until text passes AA.
 
-- **Category colour is by TYPE:** Mandatory = teal, Needs = blue, Lifestyle = pink,
-  Savings = violet.
-  - The palette and its order were checked for colour-blind separation.
-  - Teal and pink are low-contrast on the light background, so **the donut chart must show
-    visible labels and percentages**, not colour alone.
-- **Accent is indigo, not emerald,** so it can't be confused with the green "On track" status.
-  - **Open question:** the logo is blue. Blue is already the "Daily needs" colour, which is why the
-    accent stayed indigo. Ask the owner before changing it.
+| Token                                | Light                                         | Dark                                          |
+| ------------------------------------ | --------------------------------------------- | --------------------------------------------- |
+| background / card                    | `#f5faff` / `#ffffff`                         | `#0b1228` / `#172442`                         |
+| text / secondary text                | `#0b1228` / `#52617d`                         | `#f5faff` / `#91a1bd`                         |
+| primary (buttons)                    | `#1f6feb`, white text                         | `#3284ff`, midnight text (white fails AA)     |
+| link (blue as text)                  | `#1a63d6`                                     | `#6ba6ff`                                     |
+| highlight (cyan accent)              | `#0b7a94`                                     | `#42d7f5`                                     |
+| income / expense                     | `#0a7a58` / `#cf2c4b`                         | `#25c995` / `#ff6b81`                         |
+| category teal / blue / pink / violet | `#0d9fc0` / `#1f6feb` / `#e0609f` / `#7450e8` | `#14a8b8` / `#3b82f6` / `#e25aa8` / `#9d7dfa` |
+
+- Use `text-link`, not `text-primary`, for blue text.
+- **Category colour is by TYPE:** Mandatory = teal, Needs = blue, Lifestyle = pink, Savings = violet.
+  Checked for colour-blind separation on both card colours; charts still always show labels.
+- **Status colours** (success / warning / danger) always come with an icon or a label, because
+  expenses are coral too.
+- **Charts:** ring or money flow (hand-built SVG), monthly overview against last month, and daily bars
+  on Transactions (bills left out, since rent would flatten the rest).
 - **shadcn changes:**
   - Buttons are `rounded-lg`, sizes h-10 / h-9 / h-12.
   - Inputs are h-11 (h-10 from `md`), on the card colour, with a red border when invalid.
-  - Cards are `rounded-2xl` with no shadow; dialogs `rounded-2xl`; popovers and menus `rounded-xl`.
+  - Cards are `rounded-2xl` with a soft `shadow-card`; dialogs `rounded-2xl`; popovers and menus `rounded-xl`.
   - Bottom sheets have safe-area padding.
   - Close buttons show focus rings on keyboard focus only (`focus-visible`).
 - **Accessibility so far:**
@@ -356,9 +379,7 @@ setMonth, previous, next, goToCurrent }`.
    - Theme, default salary, credit-card mode.
    - Change name, sign out (clears device data).
    - Delete account; app version.
-5. **Placeholders:**
-   - The Dashboard shows a welcome card.
-   - Transactions, Budgets, Bills and Insights show "Coming in Phase N" cards.
+5. **Placeholders:** Budgets, Bills and Insights show "Coming in Phase N" cards.
 
 ---
 
@@ -366,56 +387,6 @@ setMonth, previous, next, goToCurrent }`.
 
 Formulas and screen details are in SPEC.md; below is what to build, mapped onto the code that
 exists.
-
-### Phase 2: Quick Add, Transactions (CRUD), Dashboard
-
-**Before you start:** deploy indexes (`firebase deploy --only firestore:indexes`).
-
-- **`lib/calc.ts` + `lib/calc.test.ts`:** pure functions for every formula in SPEC.md "Core
-  calculations":
-  - totals: totalIncome, saved (savings-type expenses), totalSpent (everything else), moneyLeft;
-  - ratios and breakdowns: spentPct, byType with % of income;
-  - safe-to-spend: `safeToSpendPerDay`, using `daysRemainingInMonth(month, today)` (counts
-    today; 0 for past months, so show "Month closed"; for future months it is the whole month);
-  - creditCardSpend (`paymentMethod === "credit-card"`) and biggestSpend;
-  - per-category spent / budget / remaining / usedPct / status: <80% On track, 80–100% Near
-    limit, >100% Over budget; savings: Goal met / Below goal; no budget → No budget;
-  - the 50/30/20 check.
-  - Unit-test all of it, including edge cases: zero income, negative money left, past, current
-    and future months.
-- **`lib/firestore/expenses.ts`:** `addExpense` / `updateExpense` / `deleteExpense`, mirroring
-  `incomes.ts` (`{ id, committed }` for optimistic UI; server timestamps; `month` from
-  `monthKeyOf(date)`). Add `deleteIncome` to `incomes.ts`.
-- **Hooks:** `useExpenses(month)` and `useIncomes(month)` → `onSnapshot(query(ref,
-where("month","==",month), orderBy("date","desc")))`, unsubscribing on change.
-- **Quick Add** (replace the body of `quick-add-sheet.tsx`):
-  - Expense | Income toggle; big `AmountInput variant="hero"` with autofocus.
-  - Category chips grouped by type, most-used first, hiding archived categories; source chips
-    for income.
-  - Payment-method chips that remember the last one used (localStorage).
-  - Date: Today, a "Yesterday" chip and a date picker (`components/ui/calendar.tsx`).
-  - Optional note.
-  - Save → toast with **Undo**, then the form resets ("Save & add another").
-  - Honour `prefill`.
-  - Credit-card double-count warning: category `credit-card-bill` while
-    `settings.creditCardMode === "perPurchase"`, with the spec's wording.
-- **Transactions page** (replace the `ComingSoon`):
-  - Expenses + incomes for the month, grouped by day with daily totals (`dayLabel` gives
-    "Today" / "Yesterday" / "Sat, 19 Dec").
-  - Search (note / category); filters (type, category, payment method, amount range).
-  - Tap a row → edit drawer (same form as Quick Add).
-  - Delete with confirm + Undo toast.
-- **Dashboard** (replace `DashboardPlaceholder`):
-  - Hero "Money left" (red when negative) with a thin progress bar and the safe-per-day line.
-  - Four stat cards: Income, Spent %, Saved %, Card spend.
-  - Donut by type with legend, labels and %.
-  - Top 5 categories (horizontal bars + status pill).
-  - "Watch out" card, or "All good this month ✓".
-  - Recent 5 entries + "See all".
-  - Empty state with "Add salary" / "Add expense".
-  - Charts follow the design rules in §6: thin marks, legend + direct labels, tooltip, not
-    colour-only.
-- **Stop here** and show the owner.
 
 ### Phase 3: Budgets and category management, Bills
 
@@ -477,7 +448,6 @@ date: today })`.
 
 ### Small open items
 
-- Accent colour: keep indigo or match the logo's blue (§6).
 - Optional: add a project `.npmrc` with `registry=https://registry.npmjs.org/` so installs always
   use the public registry.
 - Check Firestore → Data shows `users/{uid}` + 26 `categories` (+ the salary in `incomes`).
@@ -486,7 +456,7 @@ date: today })`.
 
 ## 9. How things were verified (repeat this per phase)
 
-- `npm test`: unit tests for `lib/money.ts` and `lib/dates.ts`; add `lib/calc.ts` in Phase 2.
+- `npm test`: unit tests for `lib/money.ts`, `lib/dates.ts`, `lib/calc.ts` and `lib/entries.ts`.
 - `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm run build`.
 - **Visual check:**
   - `playwright-core` driving the installed Chrome (`chromium.launch({ channel: "chrome" })`), so
@@ -495,6 +465,7 @@ date: today })`.
     `reducedMotion: "reduce"`.
   - Any console error is a failure.
   - For signed-in screens without real data, a **temporary** route rendered the screens inside a
-    mocked `AuthContext`. It was deleted afterwards (then `rm -rf .next/dev`).
+    mocked `AuthContext`, with `disableNetwork(getDb())` and all non-localhost requests blocked, so
+    add / edit / delete / undo run against the local cache only. It was deleted afterwards.
 - **Real-Firebase checks** are manual for now (sign-up, Google, seeding). Rules tests come in
   Phase 4.

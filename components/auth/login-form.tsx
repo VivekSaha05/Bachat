@@ -59,7 +59,7 @@ export function LoginForm() {
           New to Bachat?{" "}
           <Link
             href={signupHref}
-            className="font-medium text-primary underline-offset-4 hover:underline"
+            className="font-medium text-link underline-offset-4 hover:underline"
           >
             Create an account
           </Link>
@@ -96,7 +96,7 @@ export function LoginForm() {
               <FieldLabel htmlFor="password">Password</FieldLabel>
               <Link
                 href="/forgot-password"
-                className="rounded text-sm text-primary underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
+                className="rounded text-sm text-link underline-offset-4 outline-none hover:underline focus-visible:ring-[3px] focus-visible:ring-ring/50"
               >
                 Forgot password?
               </Link>

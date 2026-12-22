@@ -201,6 +201,24 @@ export const salaryStepSchema = z.object({
   addAsIncome: z.boolean(),
 });
 
+/** Quick Add and the edit drawer. `categoryId` is only required for expenses. */
+export const entryFormSchema = z
+  .object({
+    kind: z.enum(["expense", "income"]),
+    amount: amountInputSchema,
+    categoryId: z.string().nullable(),
+    paymentMethod: z.string().min(1, { error: "Pick how you paid" }),
+    source: incomeSourceSchema,
+    date: isoDateSchema,
+    note: z.string().trim().max(200, { error: "Keep the note under 200 characters" }),
+  })
+  .refine((v) => v.kind === "income" || !!v.categoryId, {
+    error: "Pick a category",
+    path: ["categoryId"],
+    // Check this even when the amount is wrong too, so both messages show at once.
+    when: () => true,
+  });
+
 export const creditCardModeFormSchema = z.object({ creditCardMode: creditCardModeSchema });
 
 export const accountNameSchema = z.object({ displayName: displayNameSchema });

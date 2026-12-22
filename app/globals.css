@@ -4,116 +4,126 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * Bachat design tokens.
+ * Bachat design tokens: the owner's midnight / electric blue / cyan palette.
  *
- * - One accent (indigo) for actions, focus and selection.
- * - Neutral greys for everything else.
- * - Status colours (success / warning / danger) are reserved for meaning only.
- * - Category-type colours come from a CVD-validated palette, ordered so that
- *   neighbouring donut segments stay distinguishable (see lib/category-types.ts).
- * - Dark mode is its own palette, not an inversion: near-black surfaces, soft
- *   borders, status and data colours re-stepped for contrast on dark.
+ * - Dark is the palette exactly as given. Light uses the same hues, deepened until text passes AA.
+ * - `primary` fills buttons; `link` is the same blue, stepped to be readable as text.
+ * - `income` and `expense` colour money in and out. Status colours keep their own meaning and
+ *   always come with an icon or a label.
+ * - Category-type colours are validated for colour blindness on both card surfaces, ordered so
+ *   neighbouring segments stay distinguishable (see lib/category-types.ts).
  */
 :root {
   --radius: 0.75rem;
 
-  --background: #fafafa;
-  --foreground: #0a0a0a;
+  --background: #f5faff;
+  --foreground: #0b1228;
   --card: #ffffff;
-  --card-foreground: #0a0a0a;
+  --card-foreground: #0b1228;
   --popover: #ffffff;
-  --popover-foreground: #0a0a0a;
+  --popover-foreground: #0b1228;
 
-  --primary: #4f46e5;
+  --primary: #1f6feb;
   --primary-foreground: #ffffff;
-  --secondary: #f4f4f5;
-  --secondary-foreground: #18181b;
-  --muted: #f4f4f5;
-  --muted-foreground: #63636b;
-  --accent: #f4f4f5;
-  --accent-foreground: #18181b;
-  --destructive: #dc2626;
+  --link: #1a63d6;
+  --secondary: #eaf1fa;
+  --secondary-foreground: #172442;
+  --muted: #eaf1fa;
+  --muted-foreground: #52617d;
+  --accent: #eaf1fa;
+  --accent-foreground: #0b1228;
+  --highlight: #0b7a94;
+  --destructive: #c4243c;
 
-  --border: #e7e7ea;
+  --border: #dde7f3;
   /* Form-control borders must reach 3:1 against the card (WCAG 1.4.11). */
-  --input: #8f8f98;
-  --ring: #6366f1;
+  --input: #7f8da8;
+  --ring: #3284ff;
+
+  --income: #0a7a58;
+  --expense: #cf2c4b;
 
   /* Status: text-safe ink (>= 4.5:1 on card), soft tint background, solid fill for bars. */
-  --success: #15803d;
-  --success-soft: #f0fdf4;
-  --success-fill: #16a34a;
-  --warning: #b45309;
-  --warning-soft: #fffbeb;
-  --warning-fill: #f59e0b;
-  --danger: #c81e1e;
-  --danger-soft: #fef2f2;
-  --danger-fill: #ef4444;
+  --success: #0a7a58;
+  --success-soft: #e6f8f1;
+  --success-fill: #25c995;
+  --warning: #9a5b00;
+  --warning-soft: #fff6e3;
+  --warning-fill: #f5a524;
+  --danger: #c4243c;
+  --danger-soft: #ffeef0;
+  --danger-fill: #f0485f;
 
-  /* Category colours — one per type: mandatory=teal, needs=blue, lifestyle=pink, savings=violet (validated light steps). */
-  --cat-teal: #00b894;
-  --cat-blue: #257de0;
-  --cat-pink: #ee7fac;
-  --cat-violet: #6a4ce2;
+  /* One per type: mandatory=teal, needs=blue, lifestyle=pink, savings=violet. */
+  --cat-teal: #0d9fc0;
+  --cat-blue: #1f6feb;
+  --cat-pink: #e0609f;
+  --cat-violet: #7450e8;
 
-  /* Charts (recharts reads these). */
-  --chart-grid: #e7e7e7;
-  --chart-axis: #c2c2c2;
+  --chart-grid: #e3ebf5;
+  --chart-axis: #52617d;
+  --card-shadow: 0 1px 2px rgb(11 18 40 / 0.05);
 
   --sidebar: #ffffff;
-  --sidebar-foreground: #0a0a0a;
-  --sidebar-border: #e7e7ea;
+  --sidebar-foreground: #0b1228;
+  --sidebar-border: #dde7f3;
 }
 
 .dark {
-  --background: #0a0a0a;
-  --foreground: #ededed;
-  --card: #111111;
-  --card-foreground: #ededed;
-  --popover: #161616;
-  --popover-foreground: #ededed;
+  --background: #0b1228;
+  --foreground: #f5faff;
+  --card: #172442;
+  --card-foreground: #f5faff;
+  --popover: #1b2a4c;
+  --popover-foreground: #f5faff;
 
-  --primary: #818cf8;
-  --primary-foreground: #0b0b1a;
-  --secondary: #1c1c1e;
-  --secondary-foreground: #ededed;
-  --muted: #1a1a1a;
-  --muted-foreground: #a1a1aa;
-  --accent: #1f1f22;
-  --accent-foreground: #ededed;
-  --destructive: #dc2626;
+  --primary: #3284ff;
+  /* Midnight on electric blue is 5.2:1; white would only reach 3.4:1. */
+  --primary-foreground: #0b1228;
+  --link: #6ba6ff;
+  --secondary: #1e2d50;
+  --secondary-foreground: #f5faff;
+  --muted: #1e2d50;
+  --muted-foreground: #91a1bd;
+  --accent: #22335a;
+  --accent-foreground: #f5faff;
+  --highlight: #42d7f5;
+  --destructive: #d93a52;
 
-  --border: rgb(255 255 255 / 0.08);
-  --input: rgb(255 255 255 / 0.34);
-  --ring: #818cf8;
+  --border: rgb(145 161 189 / 0.16);
+  --input: #7183a6;
+  --ring: #42d7f5;
 
-  --success: #4ade80;
-  --success-soft: rgb(34 197 94 / 0.12);
-  --success-fill: #22c55e;
-  --warning: #fbbf24;
-  --warning-soft: rgb(245 158 11 / 0.12);
-  --warning-fill: #f59e0b;
-  --danger: #f87171;
-  --danger-soft: rgb(239 68 68 / 0.12);
-  --danger-fill: #ef4444;
+  --income: #25c995;
+  --expense: #ff6b81;
 
-  /* Category colours (validated dark steps). */
-  --cat-teal: #00a888;
-  --cat-blue: #338ced;
-  --cat-pink: #e24d8b;
-  --cat-violet: #9887ef;
+  --success: #25c995;
+  --success-soft: rgb(37 201 149 / 0.14);
+  --success-fill: #25c995;
+  --warning: #ffc25c;
+  --warning-soft: rgb(255 194 92 / 0.14);
+  --warning-fill: #ffb43a;
+  --danger: #ff7b7b;
+  --danger-soft: rgb(255 107 129 / 0.14);
+  --danger-fill: #ff5f73;
 
-  --chart-grid: #262626;
-  --chart-axis: #474747;
+  --cat-teal: #14a8b8;
+  --cat-blue: #3b82f6;
+  --cat-pink: #e25aa8;
+  --cat-violet: #9d7dfa;
 
-  --sidebar: #0a0a0a;
-  --sidebar-foreground: #ededed;
-  --sidebar-border: rgb(255 255 255 / 0.08);
+  --chart-grid: rgb(145 161 189 / 0.14);
+  --chart-axis: #91a1bd;
+  --card-shadow: none;
+
+  --sidebar: #0b1228;
+  --sidebar-foreground: #f5faff;
+  --sidebar-border: rgb(145 161 189 / 0.16);
 }
 
 @theme inline {
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", Menlo, monospace;
 
   --radius-sm: calc(var(--radius) - 4px);
   --radius-md: calc(var(--radius) - 2px);
@@ -129,6 +139,10 @@
   --color-popover-foreground: var(--popover-foreground);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-link: var(--link);
+  --color-highlight: var(--highlight);
+  --color-income: var(--income);
+  --color-expense: var(--expense);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-muted: var(--muted);
@@ -159,6 +173,37 @@
   --color-sidebar-foreground: var(--sidebar-foreground);
   --color-sidebar-border: var(--sidebar-border);
 
+  --shadow-card: var(--card-shadow);
+
+  --animate-rise: rise 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  @keyframes rise {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+  }
+  --animate-grow-x: grow-x 700ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  @keyframes grow-x {
+    from {
+      transform: scaleX(0);
+    }
+  }
+  --animate-grow-y: grow-y 500ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  @keyframes grow-y {
+    from {
+      transform: scaleY(0);
+    }
+  }
+  --animate-reveal: reveal 900ms cubic-bezier(0.3, 0.7, 0.2, 1) both;
+  @keyframes reveal {
+    from {
+      clip-path: inset(0 100% 0 0);
+    }
+    to {
+      clip-path: inset(0 0 0 0);
+    }
+  }
+
   --animate-fade-in: fade-in 180ms ease-out;
   @keyframes fade-in {
     from {
@@ -182,7 +227,13 @@
   }
   body {
     @apply bg-background text-foreground antialiased;
-    font-feature-settings: "cv11", "ss01";
+  }
+  /* An open drawer switches off the page behind it, but a toast's Undo must still work. */
+  [data-sonner-toaster] {
+    font-family: inherit !important;
+  }
+  [data-sonner-toast] {
+    pointer-events: auto;
   }
   /* Keep the browser's own controls (scrollbars, date inputs) in the right theme. */
   :root {
@@ -213,6 +264,7 @@
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;

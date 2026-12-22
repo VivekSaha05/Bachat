@@ -9,7 +9,9 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import { DeleteEntryDialog } from "@/components/entries/delete-entry-dialog";
 import { QuickAddSheet } from "@/components/quick-add/quick-add-sheet";
+import type { Entry } from "@/lib/entries";
 
 export interface QuickAddPrefill {
   kind?: "expense" | "income";
@@ -21,9 +23,21 @@ export interface QuickAddPrefill {
 
 interface QuickAddContextValue {
   open: (prefill?: QuickAddPrefill) => void;
+  /** Open the same form on an existing entry. */
+  edit: (entry: Entry) => void;
+  /** Ask, then delete (with Undo). */
+  confirmDelete: (entry: Entry) => void;
   close: () => void;
   isOpen: boolean;
 }
+
+export interface QuickAddSession {
+  session: number;
+  prefill: QuickAddPrefill;
+  entry: Entry | null;
+}
+
+const OPEN_LAYER = "[role=dialog], [role=alertdialog], [role=menu], [role=listbox]";
 
 const QuickAddContext = createContext<QuickAddContextValue | null>(null);
 
@@ -39,10 +53,16 @@ function isTypingTarget(target: EventTarget | null) {
 
 export function QuickAddProvider({ children }: { children: ReactNode }) {
   const [isOpen, setIsOpen] = useState(false);
-  const [prefill, setPrefill] = useState<QuickAddPrefill>({});
+  /** `session` changes on every open, so the form always starts fresh. */
+  const [form, setForm] = useState<QuickAddSession>({ session: 0, prefill: {}, entry: null });
+  const [deleting, setDeleting] = useState<Entry | null>(null);
 
   const open = useCallback((next: QuickAddPrefill = {}) => {
-    setPrefill(next);
+    setForm((prev) => ({ session: prev.session + 1, prefill: next, entry: null }));
+    setIsOpen(true);
+  }, []);
+  const edit = useCallback((entry: Entry) => {
+    setForm((prev) => ({ session: prev.session + 1, prefill: {}, entry }));
     setIsOpen(true);
   }, []);
   const close = useCallback(() => setIsOpen(false), []);
@@ -51,7 +71,7 @@ export function QuickAddProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.key.toLowerCase() !== "n" || event.metaKey || event.ctrlKey || event.altKey) return;
-      if (isTypingTarget(event.target) || document.querySelector("[role=dialog]")) return;
+      if (isTypingTarget(event.target) || document.querySelector(OPEN_LAYER)) return;
       event.preventDefault();
       open();
     };
@@ -59,12 +79,16 @@ export function QuickAddProvider({ children }: { children: ReactNode }) {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [open]);
 
-  const value = useMemo(() => ({ open, close, isOpen }), [open, close, isOpen]);
+  const value = useMemo(
+    () => ({ open, edit, confirmDelete: setDeleting, close, isOpen }),
+    [open, edit, close, isOpen],
+  );
 
   return (
     <QuickAddContext.Provider value={value}>
       {children}
-      <QuickAddSheet open={isOpen} onOpenChange={setIsOpen} prefill={prefill} />
+      <QuickAddSheet open={isOpen} onOpenChange={setIsOpen} form={form} onDelete={setDeleting} />
+      <DeleteEntryDialog entry={deleting} onClose={() => setDeleting(null)} onDeleted={close} />
     </QuickAddContext.Provider>
   );
 }

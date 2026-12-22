@@ -30,7 +30,7 @@ export function UserAvatar({ className }: { className?: string }) {
       {user.photoURL ? (
         <AvatarImage src={user.photoURL} alt="" referrerPolicy="no-referrer" />
       ) : null}
-      <AvatarFallback className="bg-primary/10 text-xs font-semibold text-primary">
+      <AvatarFallback className="bg-primary/10 text-xs font-semibold text-link">
         {initials(name)}
       </AvatarFallback>
     </Avatar>

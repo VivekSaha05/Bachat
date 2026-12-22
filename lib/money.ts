@@ -46,6 +46,11 @@ export function formatINRExact(paise: Paise): string {
   return inrWithPaise.format(paise / 100);
 }
 
+/** ₹150 or ₹150.50 — whole rupees unless there are paise, for a single entry's amount. */
+export function formatINREntry(paise: Paise): string {
+  return paise % 100 === 0 ? formatINR(paise) : formatINRExact(paise);
+}
+
 /** ₹1.2L / ₹45K — for chart axes where space is tight. */
 export function formatINRCompact(paise: Paise): string {
   return inrCompact.format(paise / 100);
