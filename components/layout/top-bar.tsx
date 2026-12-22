@@ -11,8 +11,8 @@ export function TopBar() {
   const withMonth = useHrefWithMonth();
 
   return (
-    <header className="sticky top-0 z-30 border-b bg-background">
-      <div className="mx-auto flex h-14 w-full max-w-5xl items-center gap-2 px-3 sm:px-6">
+    <header className="sticky top-0 z-30 border-b bg-background/90 backdrop-blur-md md:border-b-0">
+      <div className="mx-auto flex h-14 w-full max-w-6xl items-center gap-2 px-3 sm:px-6 md:h-16 md:px-8">
         <Link
           href={withMonth("/dashboard")}
           className="rounded-lg outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 md:hidden"
@@ -21,7 +21,7 @@ export function TopBar() {
           <LogoMark />
         </Link>
 
-        <MonthSwitcher className="mx-auto md:mx-0" />
+        <MonthSwitcher className="mx-auto md:mx-0 md:-ml-2.5" />
 
         <div className="flex items-center gap-1 md:ml-auto">
           {/* On phones the theme lives in the account menu to keep the bar uncluttered. */}

@@ -57,18 +57,13 @@ export function LogoMark({ className }: { className?: string }) {
 export function Logo({
   className,
   showWordmark = true,
-  stacked = false,
 }: {
   className?: string;
   showWordmark?: boolean;
-  /** Larger mark with the name underneath, for the sidebar. */
-  stacked?: boolean;
 }) {
   return (
-    <span
-      className={cn("inline-flex items-center gap-2.5", stacked && "flex-col gap-2", className)}
-    >
-      <LogoMark className={stacked ? "size-14" : undefined} />
+    <span className={cn("inline-flex items-center gap-2.5", className)}>
+      <LogoMark />
       {showWordmark ? (
         <span className="text-[17px] font-extrabold tracking-[-0.04em]">Bachat</span>
       ) : (

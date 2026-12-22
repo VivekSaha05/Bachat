@@ -1,10 +1,13 @@
 import { collection, deleteDoc, doc, serverTimestamp, setDoc, updateDoc } from "firebase/firestore";
 import { getDb } from "@/lib/firebase";
-import { monthKeyOf, type ISODate } from "@/lib/dates";
+import type { ISODate, MonthKey } from "@/lib/dates";
 import type { IncomeSource, Paise } from "@/types";
 
 export interface IncomeInput {
+  /** The day it arrived. */
   date: ISODate;
+  /** The month it counts in: see incomeMonth in lib/payday.ts. */
+  month: MonthKey;
   amount: Paise;
   source: IncomeSource;
   note: string;
@@ -15,7 +18,7 @@ const incomesCol = (uid: string) => collection(getDb(), "users", uid, "incomes")
 function incomeFields(input: IncomeInput) {
   return {
     date: input.date,
-    month: monthKeyOf(input.date),
+    month: input.month,
     amount: input.amount,
     source: input.source,
     note: input.note.trim(),

@@ -7,13 +7,16 @@ import { connectAuthEmulator, getAuth, type Auth } from "firebase/auth";
 import {
   clearIndexedDbPersistence,
   connectFirestoreEmulator,
+  disableNetwork,
   getFirestore,
   initializeFirestore,
+  memoryLocalCache,
   persistentLocalCache,
   persistentMultipleTabManager,
   terminate,
   type Firestore,
 } from "firebase/firestore";
+import { isMockData } from "@/lib/mock/mode";
 
 // Each variable must be referenced literally so Next.js can inline it at build time.
 const firebaseConfig = {
@@ -50,6 +53,7 @@ function getFirebaseApp(): FirebaseApp {
 }
 
 export function getFirebaseAuth(): Auth {
+  if (isMockData) throw new Error("Accounts are turned off while showing mock data.");
   if (auth) return auth;
   auth = getAuth(getFirebaseApp());
   if (useEmulators) {
@@ -58,8 +62,20 @@ export function getFirebaseAuth(): Auth {
   return auth;
 }
 
+/** Mock mode's database: a project that doesn't exist, kept in memory, never online. */
+function getMockDb(): Firestore {
+  const mockApp = initializeApp({ projectId: "demo-bachat-mock", apiKey: "mock" }, "mock");
+  const mockDb = initializeFirestore(mockApp, {
+    localCache: memoryLocalCache(),
+    ignoreUndefinedProperties: true,
+  });
+  void disableNetwork(mockDb);
+  return mockDb;
+}
+
 export function getDb(): Firestore {
   if (db) return db;
+  if (isMockData) return (db = getMockDb());
   const firebaseApp = getFirebaseApp();
   try {
     // Offline-first: reads come from the local cache instantly, writes queue while offline,

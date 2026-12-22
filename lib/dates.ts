@@ -166,6 +166,19 @@ export function dayOfWeek(date: ISODate): number {
   return isoToDate(date).getDay();
 }
 
+/** The week around `today`, starting on Sunday (0) or Monday (1). */
+export function weekRange(today: ISODate, weekStartsOn: 0 | 1): { start: ISODate; end: ISODate } {
+  const start = addDaysToISO(today, -((dayOfWeek(today) - weekStartsOn + 7) % 7));
+  return { start, end: addDaysToISO(start, 6) };
+}
+
+/** "Due today", "Due tomorrow", "Due on 28 Dec", "Was due on 5 Dec" */
+export function dueLabel(dueDate: ISODate, today: ISODate): string {
+  if (dueDate === today) return "Due today";
+  if (dueDate === addDaysToISO(today, 1)) return "Due tomorrow";
+  return `${dueDate < today ? "Was due" : "Due"} on ${formatDayMonth(dueDate)}`;
+}
+
 /** Clamp a bill's due day (1–31) to the month: due day 31 in February → 28/29. */
 export function dueDateInMonth(month: MonthKey, dueDay: number): ISODate {
   const day = Math.min(Math.max(1, Math.trunc(dueDay)), daysInMonthKey(month));

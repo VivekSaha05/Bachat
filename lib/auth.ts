@@ -21,6 +21,7 @@ import {
   suppressProfileCreation,
   updateDisplayName,
 } from "@/lib/firestore/profile";
+import { isMockData } from "@/lib/mock/mode";
 
 export type AuthField = "email" | "password" | "name" | "form";
 
@@ -144,7 +145,7 @@ export async function signOut(): Promise<void> {
 
 export async function changeDisplayName(user: User, displayName: string): Promise<void> {
   await Promise.all([
-    updateProfile(user, { displayName }),
+    isMockData ? undefined : updateProfile(user, { displayName }),
     updateDisplayName(user.uid, displayName),
   ]);
 }

@@ -1,14 +1,20 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { spendingByDay, summarizeMonth } from "@/lib/calc";
+import { moneyOutByDay, summarizeMonth } from "@/lib/calc";
+import { CATEGORY_COLOR_CLASSES, CATEGORY_TYPE_META, CATEGORY_TYPES } from "@/lib/category-types";
 import { dayLabel, type ISODate, type MonthKey } from "@/lib/dates";
-import { formatINR } from "@/lib/money";
+import { formatINR, sumPaise } from "@/lib/money";
 import { cn } from "@/lib/utils";
-import type { Category, Expense, Income } from "@/types";
+import type { Category, CategoryType, Expense, Income } from "@/types";
+
+/** Height in pixels of the biggest day. */
+const BAR_HEIGHT = 96;
+const colorOf = (type: CategoryType) => CATEGORY_COLOR_CLASSES[CATEGORY_TYPE_META[type].color].bg;
 
 /**
- * Money in and out, with a bar for each day. Point at a bar to read it, tap to jump to that day.
+ * Money in and out, with a bar for each day. Each bar is everything that went out, savings
+ * included, so it matches that day's total in the list. Point at it to read it, tap to go there.
  * The bars are a shortcut only: the same days and totals are listed underneath.
  */
 export function MonthStrip({
@@ -27,72 +33,89 @@ export function MonthStrip({
   onPickDay: (date: ISODate) => void;
 }) {
   const [hovered, setHovered] = useState<number | null>(null);
-  const days = useMemo(() => {
-    // One rent payment would flatten every other bar, so bills stay out of the chart.
-    const bills = new Set(categories.filter((c) => c.type === "mandatory").map((c) => c.id));
-    return spendingByDay(
-      expenses.filter((e) => !bills.has(e.categoryId)),
-      categories,
-      month,
-    );
-  }, [expenses, categories, month]);
+  const days = useMemo(
+    () =>
+      moneyOutByDay(expenses, categories, month).map((byType) => ({
+        byType,
+        total: sumPaise(Object.values(byType)),
+      })),
+    [expenses, categories, month],
+  );
   const { totalIncome, totalSpent, saved } = useMemo(
     () => summarizeMonth({ expenses, incomes, categories, month, today }),
     [expenses, incomes, categories, month, today],
   );
-  const highest = Math.max(...days);
+  const highest = Math.max(...days.map((d) => d.total));
+  const types = CATEGORY_TYPES.filter((type) => days.some((d) => d.byType[type] > 0));
   const dateOf = (index: number) => `${month}-${String(index + 1).padStart(2, "0")}`;
 
   return (
-    <section
-      aria-label="This month so far"
-      className="mb-5 animate-rise rounded-2xl border bg-card p-5 shadow-card"
-    >
+    <section aria-label="This month so far" className="mb-4 animate-rise surface p-5 sm:p-6">
       <dl className="num grid grid-cols-3 gap-3">
-        <Total label="In" value={totalIncome} className="text-income" />
-        <Total label="Spent" value={totalSpent} className="text-expense" />
+        <Total label="Received" value={totalIncome} />
+        <Total label="Spent" value={totalSpent} />
         <Total label="Saved" value={saved} />
       </dl>
       {highest > 0 ? (
-        <div aria-hidden onPointerLeave={() => setHovered(null)}>
-          <p className="num mt-5 mb-2 h-5 text-[13px] text-muted-foreground">
-            {hovered === null ? (
-              "Day-to-day spending, without bills"
-            ) : (
-              <>
-                {dayLabel(dateOf(hovered), today)} ·{" "}
-                <span className="font-semibold text-foreground">
-                  {formatINR(days[hovered] ?? 0)}
-                </span>
-              </>
-            )}
-          </p>
-          <div className="flex h-20 items-stretch">
-            {days.map((amount, i) => (
+        <div aria-hidden className="mt-5" onPointerLeave={() => setHovered(null)}>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-1.5 text-[13px] text-muted-foreground">
+            <p className="num">
+              {hovered === null ? (
+                "Money out each day"
+              ) : (
+                <>
+                  {dayLabel(dateOf(hovered), today)} ·{" "}
+                  <span className="font-semibold text-foreground">
+                    {formatINR(days[hovered]?.total ?? 0)} out
+                  </span>
+                </>
+              )}
+            </p>
+            <ul className="flex flex-wrap gap-x-4 gap-y-1">
+              {types.map((type) => (
+                <li key={type} className="flex items-center gap-1.5">
+                  <span className={cn("size-2 rounded-full", colorOf(type))} />
+                  {CATEGORY_TYPE_META[type].label}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="flex items-end" style={{ minHeight: BAR_HEIGHT }}>
+            {days.map(({ byType, total }, i) => (
               <div
                 key={i}
                 className={cn(
-                  "flex min-w-0 flex-1 items-end px-px",
-                  amount > 0 && "cursor-pointer",
+                  "flex min-w-0 flex-1 flex-col justify-end self-stretch px-px",
+                  total > 0 && "cursor-pointer",
                 )}
                 onPointerEnter={() => setHovered(i)}
-                onClick={() => amount > 0 && onPickDay(dateOf(i))}
+                onClick={() => total > 0 && onPickDay(dateOf(i))}
               >
-                <span
+                <div
                   className={cn(
-                    "w-full origin-bottom animate-grow-y rounded-t transition-colors duration-150",
-                    amount === 0
-                      ? "bg-muted"
-                      : hovered === i || (hovered === null && dateOf(i) === today)
-                        ? "bg-highlight"
-                        : "bg-primary/75",
+                    "flex origin-bottom animate-grow-y flex-col gap-0.5 overflow-hidden rounded-t transition-opacity duration-150",
+                    hovered !== null && hovered !== i && "opacity-40",
                   )}
-                  style={{
-                    height: amount > 0 ? `${Math.max(6, (amount / highest) * 100)}%` : 3,
-                    animationDelay: `${i * 12}ms`,
-                  }}
-                />
+                  style={{ animationDelay: `${i * 12}ms` }}
+                >
+                  {total === 0 ? <span className="h-[3px] bg-muted" /> : null}
+                  {CATEGORY_TYPES.filter((type) => byType[type] > 0).map((type) => (
+                    <span
+                      key={type}
+                      className={colorOf(type)}
+                      // Small amounts stay visible next to a rent-sized day.
+                      style={{ height: Math.max(4, (byType[type] / highest) * BAR_HEIGHT) }}
+                    />
+                  ))}
+                </div>
               </div>
+            ))}
+          </div>
+          <div className="num mt-1.5 flex text-[11px] text-muted-foreground">
+            {days.map((_, i) => (
+              <span key={i} className="flex min-w-0 flex-1 justify-center whitespace-nowrap">
+                {i === 0 || (i + 1) % 5 === 0 ? i + 1 : ""}
+              </span>
             ))}
           </div>
         </div>
@@ -101,11 +124,11 @@ export function MonthStrip({
   );
 }
 
-function Total({ label, value, className }: { label: string; value: number; className?: string }) {
+function Total({ label, value }: { label: string; value: number }) {
   return (
     <div className="min-w-0">
       <dt className="text-[13px] text-muted-foreground">{label}</dt>
-      <dd className={cn("mt-0.5 truncate text-lg font-semibold sm:text-xl", className)}>
+      <dd className="mt-0.5 truncate text-lg font-semibold tracking-[-0.02em] sm:text-2xl">
         {formatINR(value)}
       </dd>
     </div>

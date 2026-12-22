@@ -27,8 +27,8 @@ interface CategoryTypeMeta {
 
 export const CATEGORY_TYPE_META: Record<CategoryType, CategoryTypeMeta> = {
   mandatory: {
-    label: "Mandatory bills",
-    shortLabel: "Mandatory",
+    label: "Bills",
+    shortLabel: "Bills",
     description: "Fixed bills you have to pay every month",
     color: "teal",
   },
@@ -39,8 +39,8 @@ export const CATEGORY_TYPE_META: Record<CategoryType, CategoryTypeMeta> = {
     color: "blue",
   },
   lifestyle: {
-    label: "Lifestyle",
-    shortLabel: "Lifestyle",
+    label: "Wants",
+    shortLabel: "Wants",
     description: "Nice-to-haves — the easiest place to cut back",
     color: "pink",
   },
@@ -85,4 +85,16 @@ export const CATEGORY_COLOR_CLASSES: Record<
 
 export function colorForType(type: CategoryType): CategoryColor {
   return CATEGORY_TYPE_META[type].color;
+}
+
+/** "Eating out / Swiggy / Zomato" → "Eating out", for tiles and rows with little room. */
+export function shortCategoryName(name: string, max = 18): string {
+  const plain = name.replace(/\s*\(.*\)\s*$/, "") || name;
+  const [first = plain, ...rest] = plain.split(" / ");
+  let short = first;
+  for (const part of rest) {
+    if (`${short} / ${part}`.length > max) break;
+    short = `${short} / ${part}`;
+  }
+  return short;
 }

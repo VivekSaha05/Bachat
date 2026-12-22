@@ -11,9 +11,9 @@ import { PageHeader } from "@/components/layout/page-header";
 import { UserAvatar, useSignOut } from "@/components/layout/user-menu";
 import { CreditCardModePicker } from "@/components/settings/credit-card-mode-picker";
 import { DeleteAccountDialog } from "@/components/settings/delete-account-dialog";
+import { PaydayPicker } from "@/components/settings/payday-picker";
 import { useThemePreference } from "@/components/theme/theme-toggle";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
@@ -21,7 +21,9 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useSession } from "@/hooks/use-auth";
 import { changeDisplayName } from "@/lib/auth";
 import { updateSettings } from "@/lib/firestore/profile";
+import { isMockData } from "@/lib/mock/mode";
 import { formatINR, paiseToInput } from "@/lib/money";
+import type { Payday } from "@/lib/payday";
 import { accountNameSchema, optionalAmountInputSchema } from "@/lib/schemas";
 import { isThemePreference } from "@/lib/theme";
 import type { CreditCardMode } from "@/types";
@@ -38,13 +40,13 @@ function Section({
   children: ReactNode;
 }) {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">{title}</CardTitle>
-        {description ? <CardDescription>{description}</CardDescription> : null}
-      </CardHeader>
-      <CardContent className="flex flex-col gap-5">{children}</CardContent>
-    </Card>
+    <section className="grid gap-x-10 gap-y-5 bg-card p-5 sm:p-6 lg:grid-cols-[14rem_1fr]">
+      <div>
+        <h2 className="font-semibold">{title}</h2>
+        {description ? <p className="mt-1 text-sm text-muted-foreground">{description}</p> : null}
+      </div>
+      <div className="flex min-w-0 flex-col gap-5">{children}</div>
+    </section>
   );
 }
 
@@ -52,12 +54,12 @@ export function SettingsView() {
   return (
     <>
       <PageHeader title="Settings" />
-      <div className="flex max-w-2xl flex-col gap-4">
+      <div className="tiles animate-rise grid-cols-1">
         <AppearanceSection />
         <MoneySection />
         <AccountSection />
-        <p className="px-1 text-xs text-muted-foreground">Bachat v{APP_VERSION}</p>
       </div>
+      <p className="mt-4 px-1 text-xs text-muted-foreground">Bachat v{APP_VERSION}</p>
     </>
   );
 }
@@ -111,6 +113,16 @@ function MoneySection() {
     }
   });
 
+  const savePayday = (payday: Payday) => {
+    updateSettings(uid, { payday })
+      .then(() =>
+        toast.success("Payday saved", {
+          description: "Salaries you already added stay in their month.",
+        }),
+      )
+      .catch(() => toast.error("Couldn't save your payday. Try again."));
+  };
+
   const saveMode = (mode: CreditCardMode) => {
     updateSettings(uid, { creditCardMode: mode })
       .then(() => toast.success("Credit card setting saved"))
@@ -140,11 +152,13 @@ function MoneySection() {
             <FieldError id="default-salary-error" errors={[errors.salary]} />
           ) : (
             <FieldDescription id="default-salary-hint">
-              Your usual take-home pay. Used to suggest budgets and pre-fill salary entries.
+              Your usual take-home pay. Used for your plan and to pre-fill salary entries.
             </FieldDescription>
           )}
         </Field>
       </form>
+
+      <PaydayPicker value={profile.settings.payday} onChange={savePayday} />
 
       <Separator />
 
@@ -212,12 +226,18 @@ function AccountSection() {
 
       <Separator />
 
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <Button variant="outline" onClick={() => void handleSignOut()} className="sm:w-auto">
-          <LogOut /> Sign out
-        </Button>
-        <DeleteAccountDialog />
-      </div>
+      {isMockData ? (
+        <p className="text-sm text-muted-foreground">
+          You&apos;re looking at sample data, so there&apos;s no account to sign out of or delete.
+        </p>
+      ) : (
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <Button variant="outline" onClick={() => void handleSignOut()} className="sm:w-auto">
+            <LogOut /> Sign out
+          </Button>
+          <DeleteAccountDialog />
+        </div>
+      )}
     </Section>
   );
 }

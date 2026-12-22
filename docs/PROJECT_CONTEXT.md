@@ -3,8 +3,8 @@
 Everything needed to continue building Bachat on another machine, by yourself or with an AI
 assistant. Read this together with [SPEC.md](SPEC.md), the original requirements, word for word.
 
-_Last updated: 22 Dec 2026 · Status: **Phases 1 and 2 of 4 built**, connected to a real Firebase
-project. Phase 2 is waiting for the owner's review; Phase 3 is next._
+_Last updated: 23 Dec 2026 · Status: **Phases 1 to 3 of 4 built**. Phase 2 is live at
+<https://mybachat.vercel.app>. Phase 3 is waiting for the owner's review; Phase 4 is next._
 
 ---
 
@@ -27,7 +27,7 @@ project. Phase 2 is waiting for the owner's review; Phase 3 is next._
    server: env vars are read only at start-up.
 6. **Check everything is green:**
    `npm test && npm run typecheck && npm run lint && npm run format:check && npm run build`
-   (97 unit tests; build produces 14 static routes).
+   (191 unit tests; build produces 15 static routes).
 7. **Firebase CLI** (optional, for deploying rules or indexes):
    `npm install -g firebase-tools`, `firebase login` (your personal Google account),
    `firebase use --add` → pick `bachat-f89f8`.
@@ -48,26 +48,29 @@ project. Phase 2 is waiting for the owner's review; Phase 3 is next._
 
 - **Phase 2** (Quick Add, Transactions, Dashboard) and a **full visual redesign** to the owner's
   palette and Manrope (§6). Checked in light and dark at 360px and 1280px, with every flow clicked
-  through against an offline Firestore cache. **Not yet tried against the real database.**
+  through against an offline Firestore cache. The owner confirmed sign-in and adding an entry live.
+- **Phase 3** (monthly budgets, category management, Bills, the dashboard's bill reminder) and **mock
+  data mode** (§9). Clicked through in mock mode only. **Not yet tried against the real database, and
+  its rules are not published or tested yet** (see the table below).
 
 ### Firebase project: `bachat-f89f8` (Spark / free plan)
 
-| Item                                                | State                                                                                                          |
-| --------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
-| Web app registered, config in `.env.local`          | ✅                                                                                                             |
-| Authentication: Email/Password and Google           | ✅ enabled (confirmed in console)                                                                              |
-| Authorized domains                                  | `localhost`, `bachat-f89f8.firebaseapp.com`, `bachat-f89f8.web.app`. **Add the Vercel domain when deploying.** |
-| Firestore database `(default)`                      | ✅ created                                                                                                     |
-| Security rules                                      | ✅ the current `firestore.rules` was published through the console on 22 Dec 2026                              |
-| Composite indexes (`firestore.indexes.json`)        | Not deployed, and **not needed so far**: month queries filter on `month` only and sort on the device           |
-| Google sign-in against the real project             | ✅ tested by the owner                                                                                         |
-| Profile + 26 categories visible in Firestore → Data | ⏳ not yet checked                                                                                             |
-| Sign-up with email + password                       | ⏳ not yet tried                                                                                               |
+| Item                                                | State                                                                                                                                                                                                                                                       |
+| --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Web app registered, config in `.env.local`          | ✅                                                                                                                                                                                                                                                          |
+| Authentication: Email/Password and Google           | ✅ enabled (confirmed in console)                                                                                                                                                                                                                           |
+| Authorized domains                                  | `localhost`, `bachat-f89f8.firebaseapp.com`, `bachat-f89f8.web.app`. `mybachat.vercel.app` added.                                                                                                                                                           |
+| Firestore database `(default)`                      | ✅ created                                                                                                                                                                                                                                                  |
+| Security rules                                      | ⚠️ the 22 Dec 2026 version is live. **Phase 3 added `budgets`, `settings.plan`, `settings.payday`, next-month salaries and `billDay` on bills: publish `firestore.rules` again**, or saving limits, targets, payday, month-end salaries and bill days fails |
+| Composite indexes (`firestore.indexes.json`)        | Not deployed, and **not needed so far**: month queries filter on `month` only and sort on the device                                                                                                                                                        |
+| Google sign-in against the real project             | ✅ tested by the owner                                                                                                                                                                                                                                      |
+| Profile + 28 categories visible in Firestore → Data | ⏳ not yet checked                                                                                                                                                                                                                                          |
+| Sign-up with email + password                       | ⏳ not yet tried                                                                                                                                                                                                                                            |
 
 ### Not done yet
 
-- Trying Phase 2 with a real account (add, edit, delete, undo).
-- Phases 3–4 (section 8).
+- Publishing the Phase 3 rules, then trying budgets, categories and bills with a real account.
+- Phase 4 (section 8).
 - GitHub and Vercel are handled by the owner.
 
 ---
@@ -152,15 +155,15 @@ components/
   auth/                 route-guards, setup-notice, auth-parts, login/signup/forgot forms
   brand/logo.tsx        LogoMark (svg tile) and Logo (mark + "Bachat" wordmark)
   categories/           category-icon
-  dashboard/            dashboard-view, money-flow, pace-chart, spending-donut, sparkline,
-                        status-pill
+  dashboard/            dashboard-view, money-flow, pace-chart, spending-donut,
+                        bills-reminder, status-pill
   entries/              entry-form (add + edit), category-picker, date-field, choice-chip, entry-row,
                         delete-entry-dialog, month-states (empty / error)
   transactions/         transactions-view, transaction-filters, month-strip (daily bars)
   forms/amount-input    ₹-prefixed amount field, numeric keypad, Indian-grouping preview; "hero" size
   layout/               app-shell, sidebar, top-bar, bottom-nav, month-switcher, user-menu,
                         page-header, skeletons, coming-soon, nav-items
-  onboarding/           onboarding-flow + salary / budgets / card-mode steps
+  onboarding/           onboarding-flow + salary / plan / card-mode steps
   providers/            providers (theme, tooltip, auth, toaster), auth-provider, theme-sync
   quick-add/            quick-add-provider (context + "N" shortcut), quick-add-sheet (drawer)
   settings/             settings-view, credit-card-mode-picker, delete-account-dialog
@@ -215,7 +218,7 @@ docs/                   SPEC.md (original spec), PROJECT_CONTEXT.md (this file)
 The spec's model (SPEC.md, "Firestore data model"), with these additions and decisions:
 
 - `users/{uid}`: `displayName`, `email`, `createdAt`, **`onboarded`** (bool),
-  `settings { theme, monthlySalaryDefault (paise|null), creditCardMode, weekStartsOn (0|1) }`,
+  `settings { theme, monthlySalaryDefault (paise|null), creditCardMode, weekStartsOn (0|1), plan?, payday? }`,
   **`paymentMethods: [{ id, name }]`** (1–20 items; defaults: upi, cash, debit-card,
   **credit-card**, net-banking, wallet).
 - `categories/{id}`:
@@ -227,8 +230,27 @@ The spec's model (SPEC.md, "Firestore data model"), with these additions and dec
   - `paymentMethod` stores the method **id** (e.g. `credit-card`), not its label;
   - `categoryId` is a category doc id.
 - `incomes/{id}`: as in the spec. The onboarding salary step creates one (`source: "salary"`,
-  dated today); going Back and saving again updates the same income instead of adding a second one.
-- `recurringBills/{id}`: as in the spec (nothing reads or writes it yet).
+  for the current month); going Back and saving again updates the same income instead of adding a second one.
+  - **`date` is the day it arrived; `month` is the month it counts in** (`lib/payday.ts`). They differ
+    only for a salary dated the 20th or later, which may count in the next month. Always read `month`,
+    never work it out from an income's date.
+- `budgets/{YYYY-MM}_{categoryId}`: `month`, `categoryId`, `amount` (paise, or null for "no budget this
+  month"), `updatedAt`. One small document per change, so the rules can check every field.
+  - No document means the category's usual `monthlyBudget` applies (`applyMonthBudgets` in `calc.ts`).
+  - `useMonthEntries(month).categories` already carries that month's budgets; `useCategories()` has the
+    usual ones.
+- `recurringBills/{id}`: as in the spec, plus an optional **`billDay`** (the day the bill comes; left out
+  when not set). If the due day isn't after the bill day, the bill is due the **next month**: comes on the
+  15th, due on the 5th (`billCycle` in `calc.ts`).
+  - With a `billDay`, any payment from that day until the next bill comes pays it, in either month.
+    Without one, it's a payment in the month it's due. So pass `useBillExpenses(month)` (three months),
+    not one month's expenses, to `billStatuses` and `billsDueNextMonth`.
+  - Bills sharing a category (two cards) each need their own expense: the one whose note names the bill,
+    then the closest amount. "Mark as paid" puts the bill's name in the note.
+  - Bills shows what is due in the month, then "Due in <next month>" for bills that have a later due date.
+    Rounds from before a bill was added don't show as overdue.
+- Categories are deleted only if they have no expenses and no bill; otherwise they are archived.
+  `credit-card-bill` and `savings` can't be deleted or change type.
 - Ids the logic relies on: `CREDIT_CARD_BILL_CATEGORY_ID = "credit-card-bill"`,
   `SAVINGS_CATEGORY_ID = "savings"`, `CREDIT_CARD_METHOD_ID = "credit-card"` (`lib/defaults.ts`).
 
@@ -256,7 +278,8 @@ persistentMultipleTabManager() })` (falls back to `getFirestore` if already init
   changing `firestore.rules` + `lib/schemas.ts` + the writer in the same change, then
   re-publishing the rules.
 - Amounts: integers, 1 to 100000000000 paise (₹100 crore); budgets and salary may be `null`.
-- Dates must match `YYYY-MM-DD`, `month` must match `YYYY-MM` and **must be the month of `date`**.
+- Dates must match `YYYY-MM-DD`, `month` must match `YYYY-MM` and **must be the month of `date`**, except
+  a salary from the 20th on, which may also be the next month.
 - Expenses/incomes: on create `createdAt == updatedAt == request.time` (server timestamps); on
   update `createdAt` must be unchanged and `updatedAt == request.time`.
   - Consequence: "Undo delete" re-creates the doc with a **new** `createdAt`, which is fine.
@@ -310,37 +333,39 @@ setMonth, previous, next, goToCurrent }`.
 
 ## 6. Design system
 
-The owner replaced the original "minimal, indigo, no gradients" look on 22 Dec 2026. **This section
-overrides the visual design part of SPEC.md.**
+The owner asked for a premium, minimal redesign on 23 Dec 2026: the earlier version had too many
+separate cards with gaps, and "looked AI generated". They liked the phone layout and allowed palette
+changes. **This section overrides the visual design part of SPEC.md and the older mockup.**
 
-- **Look:** clean and flat, following the owner's reference mockup (23 Dec 2026): **no glows,
-  blurs or big shadows**, white icons on solid colour tiles, two headline cards with trend lines, one
-  smooth overview chart, a solid blue savings banner. Charts draw in and amounts count up; all
-  motion respects `prefers-reduced-motion`.
-  - The mockup also shows Goals, Reports and notifications. Those aren't in SPEC.md; ask the owner
-    before building them. The savings banner uses the savings category's monthly goal.
-- **Font: Manrope everywhere.** Wordmark, balance and big amounts 800; page headings and money 700;
-  buttons 600; body 400–500. Numbers use the `.num` utility (tabular figures).
-- **Tokens:** CSS variables in `app/globals.css`, mapped to Tailwind in `@theme inline`. Dark is the
-  owner's palette exactly; light uses the same hues, deepened until text passes AA.
+- **Look:** ink on quiet neutrals, with one blue. Each page is **one sheet divided by hairlines**, not
+  many floating cards. Home has a single midnight panel for the main number. No glows, gradients,
+  dashed boxes, coloured icon tiles or emoji.
+  - `tiles` joins blocks into one card (children set their own `bg-card` and padding; the 1px gaps are
+    the lines). `surface` is a plain card. Both are utilities in `app/globals.css`.
+  - `tiles` hides overflow, so content that is too wide is cut off silently: give grids inside it
+    `grid-cols-1` and check at 360px.
+- **Font: Manrope everywhere.** Headings and amounts 600, body 400-500, wordmark 800. Numbers use the
+  `.num` utility (tabular figures), except the big one on Home.
+- **Tokens:** CSS variables in `app/globals.css`, mapped to Tailwind in `@theme inline`.
 
 | Token                                | Light                                         | Dark                                          |
 | ------------------------------------ | --------------------------------------------- | --------------------------------------------- |
-| background / card                    | `#f5faff` / `#ffffff`                         | `#0b1228` / `#172442`                         |
-| text / secondary text                | `#0b1228` / `#52617d`                         | `#f5faff` / `#91a1bd`                         |
-| primary (buttons)                    | `#1f6feb`, white text                         | `#3284ff`, midnight text (white fails AA)     |
-| link (blue as text)                  | `#1a63d6`                                     | `#6ba6ff`                                     |
-| highlight (cyan accent)              | `#0b7a94`                                     | `#42d7f5`                                     |
-| income / expense                     | `#0a7a58` / `#cf2c4b`                         | `#25c995` / `#ff6b81`                         |
-| category teal / blue / pink / violet | `#0d9fc0` / `#1f6feb` / `#e0609f` / `#7450e8` | `#14a8b8` / `#3b82f6` / `#e25aa8` / `#9d7dfa` |
+| background / card                    | `#f5f6f8` / `#ffffff`                         | `#0a0e17` / `#111726`                         |
+| text / secondary text                | `#0b1228` / `#5b6477`                         | `#f5faff` / `#97a3b8`                         |
+| primary (buttons, selected)          | `#0b1228`, white text                         | `#f5faff`, midnight text                      |
+| brand (progress, chart lines)        | `#2b63dc`                                     | `#5f95ff`                                     |
+| link (blue as text)                  | `#2257c9`                                     | `#8ab2ff`                                     |
+| hero (the midnight panel)            | `#0b1228`                                     | `#162039`                                     |
+| category teal / blue / pink / violet | `#0e93a6` / `#2b63dc` / `#c65a8a` / `#7353d2` | `#1ba7b3` / `#3f7df0` / `#d0609f` / `#9a80f2` |
 
 - Use `text-link`, not `text-primary`, for blue text.
-- **Category colour is by TYPE:** Mandatory = teal, Needs = blue, Lifestyle = pink, Savings = violet.
+- **Category colours appear in charts only**, by TYPE: Mandatory = teal, Needs = blue, Lifestyle = pink, Savings = violet.
   Checked for colour-blind separation on both card colours; charts still always show labels.
-- **Status colours** (success / warning / danger) always come with an icon or a label, because
-  expenses are coral too.
+- **Status colours** (success / warning / danger) always come with an icon or a label. Money in is
+  green; money out is plain ink.
 - **Charts:** ring or money flow (hand-built SVG), monthly overview against last month, and daily bars
-  on Transactions (bills left out, since rent would flatten the rest).
+  on History: everything that went out each day, stacked by type (`moneyOutByDay`). They must match the
+  day totals in the list; leaving bills out made the chart look broken.
 - **shadcn changes:**
   - Buttons are `rounded-lg`, sizes h-10 / h-9 / h-12.
   - Inputs are h-11 (h-10 from `md`), on the card colour, with a red border when invalid.
@@ -354,8 +379,7 @@ overrides the visual design part of SPEC.md.**
 - **Layout:**
   - Mobile-first from 360px.
   - Desktop: a slim sidebar + a top bar (month switcher, theme toggle, avatar).
-  - Mobile: a top bar + a bottom tab bar (Home, Activity, big "+", Budgets, More sheet with
-    Bills, Insights, Settings).
+  - Mobile: a top bar + a bottom tab bar (Home, History, big "+", Plan, Bills).
   - Toasts sit at bottom-centre, raised 96px on phones to clear the tab bar.
 
 ---
@@ -379,7 +403,41 @@ overrides the visual design part of SPEC.md.**
    - Theme, default salary, credit-card mode.
    - Change name, sign out (clears device data).
    - Delete account; app version.
-5. **Placeholders:** Budgets, Bills and Insights show "Coming in Phase N" cards.
+5. **Plan** (`/budgets`): "My plan" compares the month with the five targets, lists every tip and breaks
+   Needs into five parts. "Change" edits the targets in % or ₹. "Limits" has optional spending limits per
+   category for the selected month, "Copy from last month" and Undo.
+   **Categories** (`/budgets/categories`): add, edit, drag or arrow to reorder, archive, delete unused.
+6. **Bills** (`/bills`): monthly checklist, "Mark as paid" (opens Quick Add filled in), pause, delete.
+7. **Home** (`/dashboard`): money left, "I spent / I saved / I received", bills due, two tips ("For
+   you"), the five targets, three latest entries.
+8. **Charts** (`/insights`): the pictures that used to be on Home. Phase 4 adds to this page.
+
+### Simplified UX (23 Dec 2026, overrides SPEC.md)
+
+The owner found the first Phase 3 version confusing, and wants it usable by someone new to apps.
+
+- Words people use: Home, History, Plan, Bills, Charts. Types are labelled Bills, Daily needs, Wants,
+  Savings (the stored values are unchanged). URLs are unchanged too.
+- Four tabs on phones and no "More" menu. Settings is in the account menu, Charts is linked from Home.
+- Quick Add asks "Spent, Saved or Received". Saved is stored as an expense in a savings category. The
+  date comes right after the amount, and income offers the 1st of the month.
+- The category picker shows 8 tiles (most used first), then "Show all".
+- **Targets** (`lib/plan.ts`), the owner's own model: Needs / Wants / SIP / Emergency fund / Other
+  savings, as a share of take-home pay. ₹1L and up: 50/20/20/5/5 (the owner's numbers). ₹60k-1L:
+  50/25/15/5/5. ₹30-60k: 55/25/10/5/5. Below ₹30k: 60/25/5/5/5. Shown as "45% spent / 50% target".
+  - Anyone can set their own in % or ₹ (`settings.plan`; missing or null = suggested). ₹ targets stay
+    fixed when income changes. A plan bigger than the income can't be saved. One plan for all months.
+  - SIP is the category `savings`, plus `emergency-fund` and `other-savings`; custom savings categories
+    count as Other savings. `useSavingsSetup` adds the two new ones to accounts made before this.
+  - Rent and EMIs are only flagged above 30% of income. It isn't financial advice, and the app says so.
+- **Payday** (`settings.payday`, asked in onboarding and in Settings): "start" (first working day, the
+  default) or "end" (last working day). With "end", a salary dated the 20th or later counts for the next
+  month, when it is spent. The Add form asks "Which month is it for?" for any salary dated the 20th or
+  later, so one early or late payment can be put right. Changing the setting never moves old entries.
+  Working days are Monday to Friday; bank holidays aren't known.
+- **Tips** are rules worked out on the device. AI advice was considered: it would need a paid API key on
+  a server and sending people's money data to it, so it waits for the owner's decision.
+- A paid bill (type `mandatory`) is never "near limit"; it only shows a status when over.
 
 ---
 
@@ -388,35 +446,7 @@ overrides the visual design part of SPEC.md.**
 Formulas and screen details are in SPEC.md; below is what to build, mapped onto the code that
 exists.
 
-### Phase 3: Budgets and category management, Bills
-
-- **Decide first:** budgets are stored as **one `monthlyBudget` per category** (per the spec's
-  model), but the spec also asks for "Copy budgets from last month", which implies budgets that
-  vary per month.
-  - **Option A:** keep a single budget, and drop or reinterpret "copy".
-  - **Option B:** add per-month overrides (e.g. `users/{uid}/budgets/{YYYY-MM}` mapping
-    categoryId → paise), falling back to `monthlyBudget`. This needs rules + schema changes.
-  - Ask the owner.
-- **Budgets page:**
-  - Grouped by type with subtotals.
-  - Each row: icon, name, spent / budget, a status-coloured bar and the remaining amount.
-  - Click the number to edit the budget inline.
-- **Manage categories:**
-  - Add, rename, change type or icon (`lib/icons.ts`); `color` follows the type.
-  - Reorder (drag, plus up/down buttons for keyboard users).
-  - Archive: archived categories disappear from pickers but keep their history.
-  - Never hard-delete a category that has expenses (check with a `where("categoryId","==",id)`
-    query, limit 1).
-- **Bills:**
-  - CRUD for `recurringBills`.
-  - For the selected month: **Paid ✓** if an expense exists in that category this month,
-    otherwise "Due on X" or "Overdue" (`dueDateInMonth`).
-  - "Mark as paid" → `useQuickAdd().open({ kind: "expense", categoryId, amount: expectedAmount,
-date: today })`.
-  - Dashboard: "N bills due this week" (use `settings.weekStartsOn`).
-- **Stop here** and show the owner.
-
-### Phase 4: Insights, CSV, Settings, polish, accessibility, rules tests, README
+### Phase 4: Insights, CSV, Settings, polish, accessibility, rules tests
 
 - **Insights:**
   - Last 6/12 months via `where("month", ">=", start)`.
@@ -435,16 +465,12 @@ date: today })`.
   - Keyboard flow everywhere; focus management in drawers.
   - `aria-live` toasts; reduced motion; contrast re-check.
   - 360px and desktop, both themes.
-- **Security rules tests** with the emulator + `@firebase/rules-unit-testing` (Java 21+):
+- **Security rules tests** with the emulator + `@firebase/rules-unit-testing` (Java 25+ with current
+  firebase-tools):
   - another user can't read or write my data;
   - bad amounts, dates and keys are rejected.
-- **README:** final setup and deploy steps.
-  - Update the console menu names: the console now has **Security → Authentication** and
-    **Databases & Storage → Firestore** (the README still says "Build").
-- **Deploy to Vercel:**
-  - Import the GitHub repo.
-  - Add the six `NEXT_PUBLIC_FIREBASE_*` variables.
-  - Add the Vercel domain to Firebase → Authentication → Settings → Authorized domains.
+- **README:** rewritten on 23 Dec 2026. Update its feature list, roadmap and screenshots
+  (`docs/screenshots/`, taken in mock mode, light and dark) when Phase 4 is done.
 
 ### Small open items
 
@@ -456,7 +482,8 @@ date: today })`.
 
 ## 9. How things were verified (repeat this per phase)
 
-- `npm test`: unit tests for `lib/money.ts`, `lib/dates.ts`, `lib/calc.ts` and `lib/entries.ts`.
+- `npm test`: unit tests for `lib/money.ts`, `lib/dates.ts`, `lib/calc.ts`, `lib/entries.ts`,
+  `lib/category-order.ts` and the mock data.
 - `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm run build`.
 - **Visual check:**
   - `playwright-core` driving the installed Chrome (`chromium.launch({ channel: "chrome" })`), so
@@ -464,8 +491,15 @@ date: today })`.
   - Pages are screenshotted at 360×780 (2×) and 1280×820, with `colorScheme` light and dark and
     `reducedMotion: "reduce"`.
   - Any console error is a failure.
-  - For signed-in screens without real data, a **temporary** route rendered the screens inside a
-    mocked `AuthContext`, with `disableNetwork(getDb())` and all non-localhost requests blocked, so
-    add / edit / delete / undo run against the local cache only. It was deleted afterwards.
+  - Signed-in screens are checked in **mock data mode**: build with `NEXT_PUBLIC_MOCK_DATA=true` and
+    `next start` on a spare port.
+- **Mock data mode** (`lib/mock/`): `NEXT_PUBLIC_MOCK_DATA=true` skips sign-in and fills six months of
+  sample data.
+  - It runs on a made-up Firebase project held in memory with the network off, so real data can't be
+    read or changed, and changes vanish on reload.
+  - The sample person takes home ₹1,00,000 on the last working day, logs only card bills, and has two
+    cards: Blue (comes on the 5th, due on the 25th) and Gold (comes on the 15th, due on the 5th).
+  - `lib/mock/data.ts` builds the data relative to today; a new collection or screen should add to it.
+  - Offline writes never resolve, so any writer the UI **awaits** must go through `saved()`.
 - **Real-Firebase checks** are manual for now (sign-up, Google, seeding). Rules tests come in
   Phase 4.

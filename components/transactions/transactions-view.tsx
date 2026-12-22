@@ -12,7 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useSession } from "@/hooks/use-auth";
 import { useMonth } from "@/hooks/use-month";
 import { useMonthEntries } from "@/hooks/use-month-entries";
-import { dayLabel, formatMonthLabel, type ISODate } from "@/lib/dates";
+import { dayLabel, type ISODate } from "@/lib/dates";
 import { filterEntries, groupByDay, NO_FILTERS } from "@/lib/entries";
 import { formatINREntry } from "@/lib/money";
 
@@ -45,7 +45,7 @@ export function TransactionsView() {
 
   return (
     <>
-      <PageHeader title="Transactions" description={formatMonthLabel(month)} />
+      <PageHeader title="History" />
       {loading ? (
         <ListSkeleton />
       ) : error ? (
@@ -74,17 +74,21 @@ export function TransactionsView() {
             {shown.length === 1 ? "1 entry" : `${shown.length} entries`}
           </p>
           {days.length === 0 ? (
-            <div className="flex flex-col items-center rounded-2xl border border-dashed bg-card px-6 py-12 text-center">
+            <div className="flex flex-col items-center surface px-6 py-12 text-center">
               <p className="font-medium">Nothing matches your search</p>
               <Button className="mt-4" variant="outline" onClick={clearFilters}>
                 Clear search and filters
               </Button>
             </div>
           ) : (
-            <div className="flex flex-col gap-6">
+            <div className="animate-rise overflow-hidden surface">
               {days.map((day) => (
-                <section key={day.date} aria-labelledby={`day-${day.date}`}>
-                  <div className="mb-2 flex items-baseline justify-between gap-3 px-1">
+                <section
+                  key={day.date}
+                  aria-labelledby={`day-${day.date}`}
+                  className="border-t first:border-t-0"
+                >
+                  <div className="flex items-baseline justify-between gap-3 border-b bg-muted/60 px-5 py-2 sm:px-6">
                     <h2
                       id={`day-${day.date}`}
                       tabIndex={-1}
@@ -97,7 +101,7 @@ export function TransactionsView() {
                       {day.moneyOut > 0 ? <span>{formatINREntry(day.moneyOut)} out</span> : null}
                     </p>
                   </div>
-                  <ul className="divide-y rounded-2xl border bg-card shadow-card">
+                  <ul className="divide-y">
                     {day.entries.map((entry) => (
                       <EntryRow
                         key={`${entry.kind}-${entry.id}`}

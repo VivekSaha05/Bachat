@@ -11,13 +11,16 @@ import {
 } from "react";
 import { DeleteEntryDialog } from "@/components/entries/delete-entry-dialog";
 import { QuickAddSheet } from "@/components/quick-add/quick-add-sheet";
+import { useSavingsSetup } from "@/hooks/use-savings-setup";
 import type { Entry } from "@/lib/entries";
 
 export interface QuickAddPrefill {
-  kind?: "expense" | "income";
+  kind?: "expense" | "saving" | "income";
   categoryId?: string;
   amount?: number;
   date?: string;
+  /** The month a salary counts in, when it was opened from that month. */
+  month?: string;
   note?: string;
 }
 
@@ -52,6 +55,7 @@ function isTypingTarget(target: EventTarget | null) {
 }
 
 export function QuickAddProvider({ children }: { children: ReactNode }) {
+  useSavingsSetup();
   const [isOpen, setIsOpen] = useState(false);
   /** `session` changes on every open, so the form always starts fresh. */
   const [form, setForm] = useState<QuickAddSession>({ session: 0, prefill: {}, entry: null });

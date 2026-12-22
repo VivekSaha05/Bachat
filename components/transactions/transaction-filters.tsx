@@ -46,8 +46,8 @@ export function TransactionFilters({
     Number(filters.min !== null || filters.max !== null);
 
   return (
-    <div className="mb-5 flex flex-col gap-3">
-      <div className="flex gap-2">
+    <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center">
+      <div className="flex gap-2 lg:order-2 lg:flex-1">
         <div className="relative flex-1">
           <Search
             className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground"
@@ -80,7 +80,7 @@ export function TransactionFilters({
       </div>
 
       <div
-        className="grid grid-cols-3 gap-1 rounded-xl bg-muted p-1 sm:w-80"
+        className="grid grid-cols-3 gap-1 rounded-xl bg-foreground/[0.05] p-1 sm:w-80"
         role="group"
         aria-label="Show"
       >
@@ -93,7 +93,7 @@ export function TransactionFilters({
             className={cn(
               "h-9 rounded-lg text-sm font-medium transition-colors duration-150 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
               filters.kind === kind.value
-                ? "bg-card text-foreground ring-1 ring-border dark:bg-accent"
+                ? "bg-card text-foreground shadow-card dark:bg-foreground/15"
                 : "text-muted-foreground hover:text-foreground",
             )}
           >
@@ -105,7 +105,7 @@ export function TransactionFilters({
       {open ? (
         <div
           id="more-filters"
-          className="grid animate-fade-in gap-4 rounded-2xl border bg-card p-4 sm:grid-cols-2"
+          className="grid animate-fade-in gap-4 surface p-5 sm:grid-cols-2 lg:order-3 lg:basis-full"
         >
           <Choice
             id="filter-category"

@@ -22,7 +22,7 @@ export function ComingSoon({
   return (
     <>
       <PageHeader title={title} description={formatMonthLabel(month)} />
-      <div className="flex flex-col items-center rounded-2xl border border-dashed bg-card px-6 py-14 text-center">
+      <div className="flex flex-col items-center surface px-6 py-14 text-center">
         <div
           aria-hidden
           className="mb-4 flex size-12 items-center justify-center rounded-2xl bg-muted text-muted-foreground [&_svg]:size-6"

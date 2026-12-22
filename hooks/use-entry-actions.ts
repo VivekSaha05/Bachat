@@ -14,6 +14,7 @@ import {
 } from "@/lib/firestore/expenses";
 import { addIncome, deleteIncome, updateIncome, type IncomeInput } from "@/lib/firestore/incomes";
 import { formatINREntry } from "@/lib/money";
+import { reportWrite } from "@/lib/report-write";
 
 export type EntryInput = ({ kind: "expense" } & ExpenseInput) | ({ kind: "income" } & IncomeInput);
 
@@ -26,37 +27,33 @@ export function useEntryActions() {
   const { month } = useMonth();
 
   return useMemo(() => {
-    const report = (committed: Promise<void>, message: string) => {
-      committed.catch((error: unknown) => {
-        console.error(error);
-        toast.error(message, { description: "Your change was undone. Please try again." });
-      });
-    };
     const write = (input: EntryInput, id?: string) => {
       const created =
         input.kind === "expense" ? addExpense(uid, input, id) : addIncome(uid, input, id);
-      report(created.committed, "Couldn't save that entry");
+      reportWrite(created.committed, "Couldn't save that entry");
       return created.id;
     };
     const change = (id: string, input: EntryInput) =>
-      report(
+      reportWrite(
         input.kind === "expense" ? updateExpense(uid, id, input) : updateIncome(uid, id, input),
         "Couldn't save your changes",
       );
     const erase = (kind: Entry["kind"], id: string) =>
-      report(
+      reportWrite(
         kind === "expense" ? deleteExpense(uid, id) : deleteIncome(uid, id),
         "Couldn't delete that entry",
       );
     /** Say where an entry went when it isn't in the month on screen. */
-    const elsewhere = (date: string) =>
-      monthKeyOf(date) === month ? undefined : `Saved in ${formatMonthLabel(monthKeyOf(date))}`;
+    const elsewhere = (input: EntryInput) => {
+      const target = input.kind === "income" ? input.month : monthKeyOf(input.date);
+      return target === month ? undefined : `Counts in ${formatMonthLabel(target)}`;
+    };
 
     return {
       add(input: EntryInput, title: string, position?: "top-center") {
         const id = write(input);
         toast.success(`${formatINREntry(input.amount)} added · ${title}`, {
-          description: elsewhere(input.date),
+          description: elsewhere(input),
           position,
           action: { label: "Undo", onClick: () => erase(input.kind, id) },
         });
@@ -64,7 +61,7 @@ export function useEntryActions() {
       update(before: Entry, input: EntryInput) {
         change(before.id, input);
         toast.success("Changes saved", {
-          description: elsewhere(input.date),
+          description: elsewhere(input),
           action: { label: "Undo", onClick: () => change(before.id, before) },
         });
       },

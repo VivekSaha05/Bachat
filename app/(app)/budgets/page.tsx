@@ -1,16 +1,8 @@
-import { Target } from "lucide-react";
 import type { Metadata } from "next";
-import { ComingSoon } from "@/components/layout/coming-soon";
+import { BudgetsView } from "@/components/budgets/budgets-view";
 
-export const metadata: Metadata = { title: "Budgets" };
+export const metadata: Metadata = { title: "Plan" };
 
 export default function BudgetsPage() {
-  return (
-    <ComingSoon
-      title="Budgets"
-      icon={<Target />}
-      phase={3}
-      what="Monthly limits per category with progress, inline editing and category management."
-    />
-  );
+  return <BudgetsView />;
 }

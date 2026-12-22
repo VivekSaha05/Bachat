@@ -13,6 +13,7 @@ import {
 import { getDb } from "@/lib/firebase";
 import { USER_SUBCOLLECTIONS, userRawRef } from "@/lib/firestore/refs";
 import { DEFAULT_CATEGORIES, DEFAULT_PAYMENT_METHODS, defaultCategoryFields } from "@/lib/defaults";
+import { saved } from "@/lib/mock/mode";
 import { DEFAULT_SETTINGS } from "@/lib/schemas";
 import { localThemePreference } from "@/lib/theme";
 import type { CreditCardMode, UserSettings } from "@/types";
@@ -73,19 +74,21 @@ export async function updateSettings(uid: string, settings: Partial<UserSettings
   const updates = Object.fromEntries(
     Object.entries(settings).map(([key, value]) => [`settings.${key}`, value]),
   );
-  await updateDoc(userRawRef(uid), updates);
+  await saved(updateDoc(userRawRef(uid), updates));
 }
 
 export async function updateDisplayName(uid: string, displayName: string) {
-  await updateDoc(userRawRef(uid), { displayName });
+  await saved(updateDoc(userRawRef(uid), { displayName }));
 }
 
 /** Finish onboarding (optionally saving the credit-card mode in the same write). */
 export async function completeOnboarding(uid: string, creditCardMode?: CreditCardMode) {
-  await updateDoc(userRawRef(uid), {
-    onboarded: true,
-    ...(creditCardMode ? { "settings.creditCardMode": creditCardMode } : {}),
-  });
+  await saved(
+    updateDoc(userRawRef(uid), {
+      onboarded: true,
+      ...(creditCardMode ? { "settings.creditCardMode": creditCardMode } : {}),
+    }),
+  );
 }
 
 /** Delete every document the user owns (in batches of 400), then the profile itself. */

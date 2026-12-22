@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { getFirebaseAuth, isFirebaseConfigured } from "@/lib/firebase";
 import { ensureUserProfile, isProfileCreationSuppressed } from "@/lib/firestore/profile";
 import { userRef } from "@/lib/firestore/refs";
+import { isMockData } from "@/lib/mock/mode";
 import type { UserProfile } from "@/types";
 
 export type AuthState =
@@ -20,11 +21,28 @@ export const AuthContext = createContext<AuthState | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<AuthState>(() =>
-    isFirebaseConfigured ? { status: "loading" } : { status: "unconfigured" },
+    isFirebaseConfigured || isMockData ? { status: "loading" } : { status: "unconfigured" },
   );
   const ensuring = useRef<string | null>(null);
 
   useEffect(() => {
+    if (isMockData) {
+      let stop: (() => void) | undefined;
+      let cancelled = false;
+      // Loaded only in mock mode, so the sample data isn't part of the normal download.
+      void import("@/lib/mock/seed").then(({ startMockSession }) => {
+        if (cancelled) return;
+        const user = startMockSession();
+        stop = onSnapshot(userRef(user.uid), (snapshot) => {
+          const profile = snapshot.data();
+          if (profile) setState({ status: "signedIn", user, profile });
+        });
+      });
+      return () => {
+        cancelled = true;
+        stop?.();
+      };
+    }
     if (!isFirebaseConfigured) return;
 
     let unsubscribeProfile: (() => void) | undefined;

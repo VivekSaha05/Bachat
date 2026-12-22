@@ -3,6 +3,7 @@ import type {
   categoryDocSchema,
   expenseDocSchema,
   incomeDocSchema,
+  monthBudgetDocSchema,
   recurringBillDocSchema,
   userProfileSchema,
   userSettingsSchema,
@@ -23,4 +24,5 @@ export type ThemePreference = UserSettings["theme"];
 export type Category = WithId<z.output<typeof categoryDocSchema>>;
 export type Expense = WithId<z.output<typeof expenseDocSchema>>;
 export type Income = WithId<z.output<typeof incomeDocSchema>>;
+export type MonthBudget = WithId<z.output<typeof monthBudgetDocSchema>>;
 export type RecurringBill = WithId<z.output<typeof recurringBillDocSchema>>;

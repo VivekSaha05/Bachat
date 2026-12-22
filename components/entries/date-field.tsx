@@ -5,29 +5,39 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { dateToISO, formatDate, isoToDate, yesterdayISO, type ISODate } from "@/lib/dates";
+import {
+  dateToISO,
+  formatDate,
+  formatDayMonth,
+  isoToDate,
+  yesterdayISO,
+  type ISODate,
+} from "@/lib/dates";
 import { cn } from "@/lib/utils";
 
-/** Today and Yesterday chips, plus a calendar for any other day. */
+/** Today and Yesterday (or payday) chips, plus a calendar for any other day. */
 export function DateField({
   value,
   onChange,
   today,
   weekStartsOn,
+  payday,
 }: {
   value: ISODate;
   onChange: (date: ISODate) => void;
   today: ISODate;
   weekStartsOn: 0 | 1;
+  /** Offer this day instead of yesterday: when their salary usually arrives. */
+  payday?: ISODate;
 }) {
   const [open, setOpen] = useState(false);
-  const yesterday = yesterdayISO(today);
-  const other = value !== today && value !== yesterday;
+  const shortcut = payday ?? yesterdayISO(today);
+  const other = value !== today && value !== shortcut;
   const chip = (selected: boolean) =>
     cn(
       "h-11 rounded-xl px-3.5",
       selected &&
-        "border-primary bg-primary/10 text-link hover:bg-primary/10 hover:text-link dark:bg-primary/10",
+        "border-primary bg-primary/[0.05] font-semibold hover:bg-primary/[0.05] dark:border-primary dark:bg-primary/[0.05]",
     );
 
   return (
@@ -44,11 +54,11 @@ export function DateField({
       <Button
         type="button"
         variant="outline"
-        className={chip(value === yesterday)}
-        aria-pressed={value === yesterday}
-        onClick={() => onChange(yesterday)}
+        className={cn(chip(value === shortcut), shortcut === today && "hidden")}
+        aria-pressed={value === shortcut}
+        onClick={() => onChange(shortcut)}
       >
-        Yesterday
+        {payday ? formatDayMonth(shortcut) : "Yesterday"}
       </Button>
       <Popover open={open} onOpenChange={setOpen}>
         <PopoverTrigger asChild>

@@ -7,6 +7,7 @@ import {
   daysInMonthKey,
   daysRemainingInMonth,
   dueDateInMonth,
+  dueLabel,
   formatDate,
   formatMonthLabel,
   formatMonthShort,
@@ -18,6 +19,7 @@ import {
   monthRange,
   monthRelation,
   todayISO,
+  weekRange,
   yesterdayISO,
 } from "./dates";
 
@@ -144,5 +146,26 @@ describe("greeting", () => {
     ["2026-12-21T18:30:00Z", "Good evening"], // midnight
   ])("%s is %s in India", (now, expected) => {
     expect(greeting(new Date(now))).toBe(expected);
+  });
+});
+
+describe("weekRange", () => {
+  it("starts on Monday or Sunday", () => {
+    // 23 Dec 2026 is a Wednesday, 27 Dec a Sunday.
+    expect(weekRange("2026-12-23", 1)).toEqual({ start: "2026-12-21", end: "2026-12-27" });
+    expect(weekRange("2026-12-23", 0)).toEqual({ start: "2026-12-20", end: "2026-12-26" });
+    expect(weekRange("2026-12-27", 1)).toEqual({ start: "2026-12-21", end: "2026-12-27" });
+    expect(weekRange("2026-12-27", 0)).toEqual({ start: "2026-12-27", end: "2027-01-02" });
+  });
+});
+
+describe("dueLabel", () => {
+  it.each([
+    ["2026-12-23", "Due today"],
+    ["2026-12-24", "Due tomorrow"],
+    ["2026-12-28", "Due on 28 Dec"],
+    ["2026-12-05", "Was due on 5 Dec"],
+  ])("%s → %s", (due, expected) => {
+    expect(dueLabel(due, "2026-12-23")).toBe(expected);
   });
 });

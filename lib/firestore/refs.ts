@@ -4,6 +4,7 @@ import {
   categoryConverter,
   expenseConverter,
   incomeConverter,
+  monthBudgetConverter,
   profileConverter,
   recurringBillConverter,
 } from "@/lib/firestore/converters";
@@ -21,7 +22,16 @@ export const expensesRef = (uid: string) =>
   collection(getDb(), "users", uid, "expenses").withConverter(expenseConverter);
 export const incomesRef = (uid: string) =>
   collection(getDb(), "users", uid, "incomes").withConverter(incomeConverter);
+export const monthBudgetsRef = (uid: string) =>
+  collection(getDb(), "users", uid, "budgets").withConverter(monthBudgetConverter);
 export const recurringBillsRef = (uid: string) =>
   collection(getDb(), "users", uid, "recurringBills").withConverter(recurringBillConverter);
 
-export const USER_SUBCOLLECTIONS = ["categories", "expenses", "incomes", "recurringBills"] as const;
+/** Everything deleted with an account. Add every new subcollection here. */
+export const USER_SUBCOLLECTIONS = [
+  "categories",
+  "budgets",
+  "expenses",
+  "incomes",
+  "recurringBills",
+] as const;

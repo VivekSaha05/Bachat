@@ -57,7 +57,7 @@ export default function SpendingDonut({ summary }: { summary: MonthSummary }) {
         </PieChart>
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-8 text-center">
           <span className="text-xs text-muted-foreground">{shown?.label ?? "Money out"}</span>
-          <span className="num text-lg font-bold">{formatINR(shown?.amount ?? total)}</span>
+          <span className="num text-lg font-semibold">{formatINR(shown?.amount ?? total)}</span>
           {shown ? (
             <span className="num text-xs text-muted-foreground">{formatPercent(shown.share)}</span>
           ) : null}
@@ -75,7 +75,7 @@ export default function SpendingDonut({ summary }: { summary: MonthSummary }) {
             <span className={cn("size-2.5 shrink-0 rounded-full", r.color.bg)} aria-hidden />
             <span className="min-w-0 flex-1 truncate">{r.label}</span>
             <span className="num text-muted-foreground">{formatINR(r.amount)}</span>
-            <span className="num w-10 text-right font-bold">{formatPercent(r.share)}</span>
+            <span className="num w-10 text-right font-semibold">{formatPercent(r.share)}</span>
           </li>
         ))}
       </ul>

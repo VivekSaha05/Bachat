@@ -1,5 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { filterEntries, groupByDay, mergeEntries, NO_FILTERS } from "@/lib/entries";
+import {
+  filterEntries,
+  groupByDay,
+  mergeEntries,
+  NO_FILTERS,
+  shortlistCategories,
+} from "@/lib/entries";
 import type { Category, Expense, Income } from "@/types";
 
 const expense = (id: string, date: string, amount: number, extra: Partial<Expense> = {}) => ({
@@ -82,5 +88,27 @@ describe("groupByDay", () => {
       { date: "2026-12-03", moneyIn: 0, moneyOut: 500 },
       { date: "2026-12-01", moneyIn: 5000, moneyOut: 100 },
     ]);
+  });
+});
+
+describe("shortlistCategories", () => {
+  const list = ["gifts", "rent", "groceries", "health", "custom"].map(
+    (id, order) => ({ id, order }) as Category,
+  );
+  const ids = (counts: [string, number][], selected: string | null = null) =>
+    shortlistCategories(list, new Map(counts), selected, 3).map((c) => c.id);
+
+  it("starts with common categories, then follows what is used", () => {
+    expect(ids([])).toEqual(["groceries", "rent", "health"]);
+    expect(
+      ids([
+        ["custom", 4],
+        ["health", 1],
+      ]),
+    ).toEqual(["custom", "health", "groceries"]);
+  });
+
+  it("always includes the selected one", () => {
+    expect(ids([["custom", 4]], "gifts")).toEqual(["gifts", "custom", "groceries"]);
   });
 });

@@ -32,6 +32,20 @@ service cloud.firestore {
       return v is string && v.matches('^[0-9]{4}-(0[1-9]|1[0-2])$');
     }
 
+    // The month after a date: '2026-12-31' -> '2027-01'.
+    function nextMonth(date) {
+      let p = date.split('-');
+      return p[1] == '12'
+        ? string(int(p[0]) + 1) + '-01'
+        : p[0] + '-' + {'01': '02', '02': '03', '03': '04', '04': '05', '05': '06', '06': '07',
+            '07': '08', '08': '09', '09': '10', '10': '11', '11': '12'}[p[1]];
+    }
+
+    // A salary paid from the 20th on can be for the next month (lib/payday.ts uses the same day).
+    function isNextMonthSalary(d) {
+      return d.source == 'salary' && d.date.matches('^.*-(2[0-9]|3[01])$') && d.month == nextMonth(d.date);
+    }
+
     // `month` must be the month of `date`, so month queries never miss an entry.
     function monthMatchesDate(d) {
       return d.date.matches('^' + d.month + '-[0-9]{2}$');
@@ -60,13 +74,31 @@ service cloud.firestore {
 
     // ---------- users/{uid} ----------
 
+    // Their own monthly targets, as percents of income or as fixed amounts in paise.
+    function isTarget(v, unit) {
+      return (unit == 'percent' && v is number && v >= 0 && v <= 100)
+        || (unit == 'rupees' && v is int && v >= 0 && v <= maxPaise());
+    }
+
+    function validPlan(p) {
+      return p is map
+        && exactKeys(p, ['unit', 'needs', 'wants', 'sip', 'emergency', 'other'], [])
+        && isTarget(p.needs, p.unit)
+        && isTarget(p.wants, p.unit)
+        && isTarget(p.sip, p.unit)
+        && isTarget(p.emergency, p.unit)
+        && isTarget(p.other, p.unit);
+    }
+
     function validSettings(s) {
       return s is map
-        && exactKeys(s, ['theme', 'monthlySalaryDefault', 'creditCardMode', 'weekStartsOn'], [])
+        && exactKeys(s, ['theme', 'monthlySalaryDefault', 'creditCardMode', 'weekStartsOn'], ['plan', 'payday'])
         && s.theme in ['light', 'dark', 'system']
         && isOptionalPaise(s.monthlySalaryDefault)
         && s.creditCardMode in ['perPurchase', 'billOnly']
-        && s.weekStartsOn in [0, 1];
+        && s.weekStartsOn in [0, 1]
+        && (!('payday' in s) || s.payday in ['start', 'end'])
+        && (!('plan' in s) || s.plan == null || validPlan(s.plan));
     }
 
     function validProfile(d) {
@@ -116,6 +148,25 @@ service cloud.firestore {
         allow delete: if isOwner(uid);
       }
 
+      // ---------- monthly budgets ----------
+
+      // One document per category per month, named "2026-12_groceries". null = no budget that month.
+      function validMonthBudget(d) {
+        return exactKeys(d, ['month', 'categoryId', 'amount', 'updatedAt'], [])
+          && isMonthKey(d.month)
+          && isShortString(d.categoryId, 1, 100)
+          && isOptionalPaise(d.amount)
+          && d.updatedAt == request.time;
+      }
+
+      match /budgets/{budgetId} {
+        allow read: if isOwner(uid);
+        allow create, update: if isOwner(uid)
+          && validMonthBudget(request.resource.data)
+          && budgetId == request.resource.data.month + '_' + request.resource.data.categoryId;
+        allow delete: if isOwner(uid);
+      }
+
       // ---------- expenses ----------
 
       function validExpense(d) {
@@ -148,7 +199,7 @@ service cloud.firestore {
         return exactKeys(d, ['date', 'month', 'amount', 'source', 'note', 'createdAt', 'updatedAt'], [])
           && isISODate(d.date)
           && isMonthKey(d.month)
-          && monthMatchesDate(d)
+          && (monthMatchesDate(d) || isNextMonthSalary(d))
           && isPositivePaise(d.amount)
           && d.source in ['salary', 'bonus', 'freelance', 'refund', 'interest', 'other']
           && isShortString(d.note, 0, 200);
@@ -170,11 +221,12 @@ service cloud.firestore {
       function validBill(d) {
         return exactKeys(d,
             ['name', 'categoryId', 'expectedAmount', 'dueDay', 'active'],
-            ['createdAt', 'updatedAt'])
+            ['billDay', 'createdAt', 'updatedAt'])
           && isShortString(d.name, 1, 60)
           && isShortString(d.categoryId, 1, 100)
           && isPositivePaise(d.expectedAmount)
           && d.dueDay is int && d.dueDay >= 1 && d.dueDay <= 31
+          && (!('billDay' in d) || (d.billDay is int && d.billDay >= 1 && d.billDay <= 31))
           && d.active is bool
           && optionalTimestamp(d, 'createdAt')
           && optionalTimestamp(d, 'updatedAt');

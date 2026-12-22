@@ -14,6 +14,7 @@ import {
 } from "@/lib/defaults";
 import { FALLBACK_ICON, isCategoryIconName, type CategoryIconName } from "@/lib/icons";
 import { MAX_AMOUNT_PAISE, parseAmountToPaise } from "@/lib/money";
+import { PAYDAYS } from "@/lib/payday";
 
 // ---------- primitives ----------
 
@@ -50,18 +51,37 @@ export const paymentMethodSchema = z.object({
   name: z.string().trim().min(1).max(40),
 });
 
+const percentSchema = z.number().min(0).max(100);
+const targetShape = <T extends z.ZodType>(value: T) => ({
+  needs: value,
+  wants: value,
+  sip: value,
+  emergency: value,
+  other: value,
+});
+/** Someone's own monthly plan; see PlanTargets in lib/plan.ts. */
+export const planTargetsSchema = z.discriminatedUnion("unit", [
+  z.object({ unit: z.literal("percent"), ...targetShape(percentSchema) }),
+  z.object({ unit: z.literal("rupees"), ...targetShape(paiseSchema) }),
+]);
+
+/** Optional settings (payday, plan) are left out: a new profile only stores what was chosen. */
 export const DEFAULT_SETTINGS = {
   theme: "system",
   monthlySalaryDefault: null,
   creditCardMode: "perPurchase",
   weekStartsOn: 1,
-} as const satisfies z.input<typeof userSettingsSchema>;
+} as const satisfies Omit<z.input<typeof userSettingsSchema>, "payday">;
 
 export const userSettingsSchema = z.object({
   theme: themeSchema.catch("system"),
   monthlySalaryDefault: positivePaiseSchema.nullable().catch(null),
   creditCardMode: creditCardModeSchema.catch("perPurchase"),
   weekStartsOn: z.union([z.literal(0), z.literal(1)]).catch(1),
+  /** When their salary arrives; see lib/payday.ts. Missing = start of the month. */
+  payday: z.enum(PAYDAYS).catch("start"),
+  /** Missing or null = use the suggested plan. */
+  plan: planTargetsSchema.nullish().catch(null),
 });
 
 export const userProfileSchema = z.object({
@@ -69,7 +89,7 @@ export const userProfileSchema = z.object({
   email: z.string().catch(""),
   createdAt: firestoreDateSchema.catch(null),
   onboarded: z.boolean().catch(false),
-  settings: userSettingsSchema.catch({ ...DEFAULT_SETTINGS }),
+  settings: userSettingsSchema.catch({ ...DEFAULT_SETTINGS, payday: "start" }),
   paymentMethods: z
     .array(paymentMethodSchema)
     .min(1)
@@ -113,8 +133,18 @@ export const recurringBillDocSchema = z.object({
   name: z.string().min(1),
   categoryId: z.string().min(1),
   expectedAmount: positivePaiseSchema,
+  /** The day the bill comes, for bills like credit cards. null = not set; see billCycle in calc.ts. */
+  billDay: z.number().int().min(1).max(31).nullable().catch(null),
   dueDay: z.number().int().min(1).max(31),
   active: z.boolean().catch(true),
+  createdAt: firestoreDateSchema.catch(null),
+});
+
+/** One category's budget in one month. null = no budget that month. */
+export const monthBudgetDocSchema = z.object({
+  month: monthKeySchema,
+  categoryId: z.string().min(1),
+  amount: positivePaiseSchema.nullable(),
 });
 
 // ---------- form inputs ----------
@@ -199,12 +229,14 @@ export const forgotPasswordSchema = z.object({ email: emailSchema });
 export const salaryStepSchema = z.object({
   salary: optionalAmountInputSchema,
   addAsIncome: z.boolean(),
+  date: isoDateSchema,
 });
 
 /** Quick Add and the edit drawer. `categoryId` is only required for expenses. */
 export const entryFormSchema = z
   .object({
-    kind: z.enum(["expense", "income"]),
+    /** "saving" is saved as an expense in a savings category; people think of it as its own thing. */
+    kind: z.enum(["expense", "saving", "income"]),
     amount: amountInputSchema,
     categoryId: z.string().nullable(),
     paymentMethod: z.string().min(1, { error: "Pick how you paid" }),
@@ -218,6 +250,78 @@ export const entryFormSchema = z
     // Check this even when the amount is wrong too, so both messages show at once.
     when: () => true,
   });
+
+/** One target as typed: a percent up to 100 with one decimal, or rupees. Empty means none. */
+export function parseTarget(value: string, unit: "percent" | "rupees"): number | null {
+  const text = value.trim();
+  if (text === "") return 0;
+  if (unit === "rupees") {
+    const paise = parseAmountToPaise(text);
+    return paise !== null && paise >= 0 && paise <= MAX_AMOUNT_PAISE ? paise : null;
+  }
+  if (!/^\d{1,3}(\.\d)?$/.test(text)) return null;
+  const percent = Number(text);
+  return percent <= 100 ? percent : null;
+}
+
+export const planFormSchema = z
+  .object({ unit: z.enum(["percent", "rupees"]), ...targetShape(z.string()) })
+  .transform((form, ctx) => {
+    const read = (id: "needs" | "wants" | "sip" | "emergency" | "other") => {
+      const value = parseTarget(form[id], form.unit);
+      if (value !== null) return value;
+      ctx.addIssue({
+        code: "custom",
+        path: [id],
+        message:
+          form.unit === "percent" ? "Enter a number from 0 to 100" : "Enter an amount like 15000",
+      });
+      return z.NEVER;
+    };
+    return {
+      unit: form.unit,
+      needs: read("needs"),
+      wants: read("wants"),
+      sip: read("sip"),
+      emergency: read("emergency"),
+      other: read("other"),
+    };
+  });
+
+/** Inline budget edit: empty means "no budget". */
+export const budgetFormSchema = z.object({ amount: optionalAmountInputSchema });
+
+export const categoryFormSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, { error: "Give it a name" })
+    .max(60, { error: "Keep it under 60 characters" }),
+  type: categoryTypeSchema,
+  icon: categoryIconSchema,
+  monthlyBudget: optionalAmountInputSchema,
+});
+
+export const billFormSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, { error: "Give the bill a name" })
+    .max(60, { error: "Keep it under 60 characters" }),
+  categoryId: z.string().min(1, { error: "Pick a category" }),
+  expectedAmount: amountInputSchema,
+  /** Empty = the bill has no separate day it comes on. */
+  billDay: z
+    .string()
+    .trim()
+    .regex(/^(0?[1-9]|[12]\d|3[01])?$/, { error: "Enter a day from 1 to 31" })
+    .transform((v) => (v === "" ? null : Number(v))),
+  dueDay: z
+    .string()
+    .trim()
+    .regex(/^(0?[1-9]|[12]\d|3[01])$/, { error: "Enter a day from 1 to 31" })
+    .transform(Number),
+});
 
 export const creditCardModeFormSchema = z.object({ creditCardMode: creditCardModeSchema });
 

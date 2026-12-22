@@ -49,7 +49,7 @@ export function PageSkeleton() {
 export function AuthCardSkeleton() {
   return (
     <div className="w-full max-w-sm" aria-busy="true" aria-label="Loading">
-      <div className="rounded-2xl border bg-card p-6">
+      <div className="surface p-6">
         <Skeleton className="mx-auto mb-2 h-6 w-40" />
         <Skeleton className="mx-auto mb-6 h-4 w-56 opacity-70" />
         <Skeleton className="mb-5 h-11 w-full rounded-lg" />

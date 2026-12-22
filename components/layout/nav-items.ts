@@ -1,8 +1,8 @@
 import {
-  ArrowLeftRight,
   CalendarCheck,
   ChartColumn,
   House,
+  ReceiptText,
   Settings,
   Target,
   type LucideIcon,
@@ -11,38 +11,26 @@ import {
 export interface NavItem {
   href: string;
   label: string;
-  /** Shorter label for the mobile tab bar. */
-  shortLabel: string;
   icon: LucideIcon;
 }
 
 export const NAV_ITEMS = {
-  dashboard: { href: "/dashboard", label: "Dashboard", shortLabel: "Home", icon: House },
-  transactions: {
-    href: "/transactions",
-    label: "Transactions",
-    shortLabel: "Activity",
-    icon: ArrowLeftRight,
-  },
-  budgets: { href: "/budgets", label: "Budgets", shortLabel: "Budgets", icon: Target },
-  insights: { href: "/insights", label: "Insights", shortLabel: "Insights", icon: ChartColumn },
-  bills: { href: "/bills", label: "Bills", shortLabel: "Bills", icon: CalendarCheck },
-  settings: { href: "/settings", label: "Settings", shortLabel: "Settings", icon: Settings },
+  home: { href: "/dashboard", label: "Home", icon: House },
+  history: { href: "/transactions", label: "History", icon: ReceiptText },
+  plan: { href: "/budgets", label: "Plan", icon: Target },
+  bills: { href: "/bills", label: "Bills", icon: CalendarCheck },
+  charts: { href: "/insights", label: "Charts", icon: ChartColumn },
+  settings: { href: "/settings", label: "Settings", icon: Settings },
 } as const satisfies Record<string, NavItem>;
 
-export const SIDEBAR_ITEMS: NavItem[] = [
-  NAV_ITEMS.dashboard,
-  NAV_ITEMS.transactions,
-  NAV_ITEMS.budgets,
-  NAV_ITEMS.insights,
-  NAV_ITEMS.bills,
-  NAV_ITEMS.settings,
-];
+export const SIDEBAR_ITEMS: NavItem[] = Object.values(NAV_ITEMS);
 
-/** Mobile tab bar: two on each side of the + button; the rest live under "More". */
-export const TAB_ITEMS_LEFT: NavItem[] = [NAV_ITEMS.dashboard, NAV_ITEMS.transactions];
-export const TAB_ITEMS_RIGHT: NavItem[] = [NAV_ITEMS.budgets];
-export const MORE_ITEMS: NavItem[] = [NAV_ITEMS.bills, NAV_ITEMS.insights, NAV_ITEMS.settings];
+/**
+ * Mobile tab bar: two on each side of the + button, and nothing hidden behind a "More" menu.
+ * Charts are linked from Home, Settings from the account menu.
+ */
+export const TAB_ITEMS_LEFT: NavItem[] = [NAV_ITEMS.home, NAV_ITEMS.history];
+export const TAB_ITEMS_RIGHT: NavItem[] = [NAV_ITEMS.plan, NAV_ITEMS.bills];
 
 export function isActivePath(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);

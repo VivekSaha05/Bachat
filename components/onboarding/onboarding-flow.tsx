@@ -3,15 +3,15 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { Logo } from "@/components/brand/logo";
-import { BudgetsStep } from "@/components/onboarding/budgets-step";
 import { CardModeStep } from "@/components/onboarding/card-mode-step";
+import { PlanStep } from "@/components/onboarding/plan-step";
 import { SalaryStep } from "@/components/onboarding/salary-step";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { useSession } from "@/hooks/use-auth";
 import { cn } from "@/lib/utils";
 import type { Paise } from "@/types";
 
-const STEPS = ["Salary", "Budgets", "Credit card"] as const;
+const STEPS = ["Salary", "Plan", "Credit card"] as const;
 
 export function OnboardingFlow() {
   const router = useRouter();
@@ -57,15 +57,19 @@ export function OnboardingFlow() {
                 onDone={(value, incomeId) => {
                   setSalary(value);
                   setSalaryIncomeId(incomeId);
-                  setStep(1);
+                  // Without a salary there is nothing to plan yet.
+                  setStep(value === null ? 2 : 1);
                 }}
               />
             ) : null}
-            {step === 1 ? (
-              <BudgetsStep salary={salary} onBack={() => setStep(0)} onDone={() => setStep(2)} />
+            {step === 1 && salary !== null ? (
+              <PlanStep salary={salary} onBack={() => setStep(0)} onDone={() => setStep(2)} />
             ) : null}
             {step === 2 ? (
-              <CardModeStep onBack={() => setStep(1)} onDone={() => router.replace("/dashboard")} />
+              <CardModeStep
+                onBack={() => setStep(salary === null ? 0 : 1)}
+                onDone={() => router.replace("/dashboard")}
+              />
             ) : null}
           </div>
         </div>

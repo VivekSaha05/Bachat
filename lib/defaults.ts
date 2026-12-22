@@ -11,7 +11,10 @@ export interface DefaultCategory {
 
 /** Ids the app's logic depends on. */
 export const CREDIT_CARD_BILL_CATEGORY_ID = "credit-card-bill";
+/** SIPs and investments. It was the only savings category at first, hence the id. */
 export const SAVINGS_CATEGORY_ID = "savings";
+export const EMERGENCY_FUND_CATEGORY_ID = "emergency-fund";
+export const OTHER_SAVINGS_CATEGORY_ID = "other-savings";
 
 export const DEFAULT_CATEGORIES: readonly DefaultCategory[] = [
   // Mandatory bills
@@ -55,10 +58,17 @@ export const DEFAULT_CATEGORIES: readonly DefaultCategory[] = [
   // Savings
   {
     id: SAVINGS_CATEGORY_ID,
-    name: "Savings / SIP / Investment",
+    name: "SIP / Investment",
     type: "savings",
-    icon: "piggy-bank",
+    icon: "trending-up",
   },
+  {
+    id: EMERGENCY_FUND_CATEGORY_ID,
+    name: "Emergency fund",
+    type: "savings",
+    icon: "shield-check",
+  },
+  { id: OTHER_SAVINGS_CATEGORY_ID, name: "Other savings", type: "savings", icon: "piggy-bank" },
 ];
 
 /** Firestore fields for a seeded category (timestamps are added by the writer). */
@@ -126,13 +136,3 @@ export const CREDIT_CARD_MODE_META: Record<CreditCardMode, { title: string; desc
       description: "Add one expense when you pay the bill. Less detail, less typing.",
     },
   };
-
-/** Categories offered in onboarding step 2 (the ones most people want a limit on). */
-export const ONBOARDING_BUDGET_CATEGORY_IDS = [
-  "rent",
-  "groceries",
-  "eating-out",
-  "shopping",
-  "transport",
-  SAVINGS_CATEGORY_ID,
-] as const;

@@ -29,16 +29,25 @@ import { useSession } from "@/hooks/use-auth";
 import { useCategories } from "@/hooks/use-categories";
 import { useEntryActions, type EntryInput } from "@/hooks/use-entry-actions";
 import { useExpenses } from "@/hooks/use-month-entries";
-import { addMonthsToKey, monthKeyOf, todayISO, type ISODate } from "@/lib/dates";
+import {
+  addMonthsToKey,
+  formatMonthName,
+  monthKeyOf,
+  todayISO,
+  type ISODate,
+  type MonthKey,
+} from "@/lib/dates";
 import {
   CREDIT_CARD_BILL_CATEGORY_ID,
   INCOME_SOURCE_META,
   INCOME_SOURCES,
+  SAVINGS_CATEGORY_ID,
   type PaymentMethod,
 } from "@/lib/defaults";
 import { countCategoryUse, type Entry } from "@/lib/entries";
 import { readLastPaymentMethod, saveLastPaymentMethod } from "@/lib/last-payment-method";
 import { formatINREntry, paiseToInput, parseAmountToPaise } from "@/lib/money";
+import { incomeMonth, recentPayday, salaryMonths } from "@/lib/payday";
 import { entryFormSchema } from "@/lib/schemas";
 
 /** Direct focus: form.setFocus does nothing right after a reset, until fields re-register. */
@@ -56,7 +65,7 @@ function initialValues(
   const blank: FormInput = {
     kind: prefill.kind ?? "expense",
     amount: paiseToInput(prefill.amount),
-    categoryId: prefill.categoryId ?? "",
+    categoryId: prefill.categoryId ?? (prefill.kind === "saving" ? SAVINGS_CATEGORY_ID : ""),
     paymentMethod,
     source: "salary",
     date: prefill.date ?? today,
@@ -75,10 +84,10 @@ function initialValues(
     : { ...shared, categoryId: entry.categoryId, paymentMethod: entry.paymentMethod };
 }
 
-function toEntryInput(v: FormOutput): EntryInput {
+function toEntryInput(v: FormOutput, month: MonthKey): EntryInput {
   const shared = { date: v.date, amount: v.amount, note: v.note };
   return v.kind === "income"
-    ? { ...shared, kind: "income", source: v.source }
+    ? { ...shared, kind: "income", source: v.source, month }
     : {
         ...shared,
         kind: "expense",
@@ -115,7 +124,8 @@ export function EntryForm({
   const pickerLoading = categoriesLoading || recent.loading || older.loading;
   const currentCategoryId = entry?.kind === "expense" ? entry.categoryId : prefill.categoryId;
   // Archived categories stay out of the way unless this entry already uses one.
-  const choices = categories.filter((c) => !c.archived || c.id === currentCategoryId);
+  const available = categories.filter((c) => !c.archived || c.id === currentCategoryId);
+  const savingsCategories = available.filter((c) => c.type === "savings");
 
   const paymentMethods: PaymentMethod[] = [...profile.paymentMethods];
   if (entry?.kind === "expense" && !paymentMethods.some((m) => m.id === entry.paymentMethod)) {
@@ -132,17 +142,38 @@ export function EntryForm({
     defaultValues: startValues,
   });
   const { errors } = form.formState;
-  const [kind, date, amount] = useWatch({
+  const [kind, date, amount, source] = useWatch({
     control: form.control,
-    name: ["kind", "date", "amount"],
+    name: ["kind", "date", "amount", "source"],
   });
   const typed = parseAmountToPaise(amount);
+  const { payday } = profile.settings;
+  /** Set when someone says which month a salary is for; otherwise it follows their payday. */
+  const [chosenMonth, setChosenMonth] = useState<MonthKey | null>(
+    entry?.kind === "income" ? entry.month : (prefill.month ?? null),
+  );
+  const monthChoices = kind === "income" && source === "salary" ? salaryMonths(date) : [];
+  const countsIn = incomeMonth(date, source, payday, chosenMonth);
+  // "Saved" has its own button, so savings stay out of the spending list (except when editing).
+  const choices =
+    kind === "saving"
+      ? savingsCategories
+      : available.filter((c) => entry || c.type !== "savings" || c.id === prefill.categoryId);
+
+  /** Keep the category in step with what's being added. */
+  const onKindChange = (next: string) => {
+    form.setValue("categoryId", next === "saving" ? (savingsCategories[0]?.id ?? "") : "");
+    form.clearErrors("categoryId");
+  };
 
   /** A card-bill payment waiting for "Add anyway". */
   const [pending, setPending] = useState<{ values: FormOutput; another: boolean } | null>(null);
 
   const commit = (values: FormOutput, another: boolean) => {
-    const input = toEntryInput(values);
+    const input = toEntryInput(
+      values,
+      incomeMonth(values.date, values.source, payday, chosenMonth),
+    );
     if (input.kind === "expense") saveLastPaymentMethod(uid, input.paymentMethod);
     if (entry) {
       actions.update(entry, input);
@@ -159,7 +190,12 @@ export function EntryForm({
       onClose();
       return;
     }
-    form.reset({ ...form.getValues(), amount: "", categoryId: "", note: "" });
+    form.reset({
+      ...form.getValues(),
+      amount: "",
+      categoryId: values.kind === "saving" ? values.categoryId : "",
+      note: "",
+    });
     focusAmount();
   };
 
@@ -186,23 +222,30 @@ export function EntryForm({
         <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto overscroll-contain px-4 pt-1 pb-6 sm:px-6">
           {entry ? null : (
             <div
-              className="grid grid-cols-2 rounded-2xl bg-muted p-1"
+              className="grid grid-cols-3 rounded-xl bg-foreground/[0.05] p-1"
               role="group"
               aria-label="What are you adding?"
             >
               <ChoiceChip
                 value="expense"
-                className="border-transparent bg-transparent text-muted-foreground peer-checked:border-expense peer-checked:bg-expense peer-checked:text-primary-foreground peer-checked:peer-hover:bg-expense"
-                {...form.register("kind")}
+                className="border-transparent bg-transparent text-muted-foreground peer-checked:border-border peer-checked:bg-card peer-checked:text-foreground peer-checked:shadow-card peer-checked:peer-hover:bg-card dark:peer-checked:border-transparent dark:peer-checked:bg-foreground/15 dark:peer-checked:peer-hover:bg-foreground/15"
+                {...form.register("kind", { onChange: (e) => onKindChange(e.target.value) })}
               >
-                Expense
+                Spent
+              </ChoiceChip>
+              <ChoiceChip
+                value="saving"
+                className="border-transparent bg-transparent text-muted-foreground peer-checked:border-border peer-checked:bg-card peer-checked:text-foreground peer-checked:shadow-card peer-checked:peer-hover:bg-card dark:peer-checked:border-transparent dark:peer-checked:bg-foreground/15 dark:peer-checked:peer-hover:bg-foreground/15"
+                {...form.register("kind", { onChange: (e) => onKindChange(e.target.value) })}
+              >
+                Saved
               </ChoiceChip>
               <ChoiceChip
                 value="income"
-                className="border-transparent bg-transparent text-muted-foreground peer-checked:border-income peer-checked:bg-income peer-checked:text-primary-foreground peer-checked:peer-hover:bg-income"
-                {...form.register("kind")}
+                className="border-transparent bg-transparent text-muted-foreground peer-checked:border-border peer-checked:bg-card peer-checked:text-foreground peer-checked:shadow-card peer-checked:peer-hover:bg-card dark:peer-checked:border-transparent dark:peer-checked:bg-foreground/15 dark:peer-checked:peer-hover:bg-foreground/15"
+                {...form.register("kind", { onChange: (e) => onKindChange(e.target.value) })}
               >
-                Income
+                Received
               </ChoiceChip>
             </div>
           )}
@@ -223,6 +266,50 @@ export function EntryForm({
             <FieldError id="entry-amount-error" errors={[errors.amount]} />
           </div>
 
+          <Section
+            title={
+              kind === "income"
+                ? "When did you get it?"
+                : kind === "saving"
+                  ? "When did you save it?"
+                  : "When did you pay?"
+            }
+          >
+            <DateField
+              value={date}
+              today={today}
+              payday={kind === "income" ? recentPayday(today, payday) : undefined}
+              weekStartsOn={profile.settings.weekStartsOn}
+              onChange={(next) => {
+                form.setValue("date", next, { shouldValidate: true });
+                // A new entry follows their payday again; an existing one keeps its month if it can.
+                if (!entry) setChosenMonth(null);
+              }}
+            />
+            <FieldError errors={[errors.date]} />
+          </Section>
+
+          {monthChoices.length > 1 ? (
+            <Section title="Which month is it for?">
+              <div className="grid grid-cols-2 gap-2">
+                {monthChoices.map((option) => (
+                  <ChoiceChip
+                    key={option}
+                    name="salary-month"
+                    value={option}
+                    checked={countsIn === option}
+                    onChange={() => setChosenMonth(option)}
+                  >
+                    {formatMonthName(option, "long")}
+                  </ChoiceChip>
+                ))}
+              </div>
+              <p className="text-sm text-muted-foreground">
+                Pick the month you&apos;ll spend it in.
+              </p>
+            </Section>
+          ) : null}
+
           {kind === "income" ? (
             <Section title="Where is it from?">
               <div className="grid grid-cols-3 gap-2">
@@ -233,7 +320,7 @@ export function EntryForm({
                     className="flex-col gap-1.5 px-2 py-2.5 text-xs"
                     {...form.register("source")}
                   >
-                    <CategoryIcon icon={INCOME_SOURCE_META[source].icon} color="income" size="sm" />
+                    <CategoryIcon icon={INCOME_SOURCE_META[source].icon} size="sm" />
                     {INCOME_SOURCE_META[source].label}
                   </ChoiceChip>
                 ))}
@@ -241,23 +328,32 @@ export function EntryForm({
             </Section>
           ) : (
             <>
-              <Section title="Category">
-                <FieldError id="entry-category-error" errors={[errors.categoryId]} />
-                {pickerLoading ? (
-                  <div className="grid grid-cols-4 gap-2 sm:grid-cols-5" aria-hidden>
-                    {Array.from({ length: 12 }, (_, i) => (
-                      <Skeleton key={i} className="h-20 rounded-xl" />
-                    ))}
-                  </div>
-                ) : (
-                  <CategoryPicker
-                    categories={choices}
-                    useCounts={useCounts}
-                    field={form.register("categoryId")}
-                    invalid={!!errors.categoryId}
-                  />
-                )}
-              </Section>
+              {kind === "saving" && savingsCategories.length === 1 ? (
+                <p className="text-sm text-muted-foreground">
+                  SIP, FD, gold, emergency fund: anything you put away. It isn&apos;t counted as
+                  spending.
+                </p>
+              ) : (
+                <Section title={kind === "saving" ? "Where did you save it?" : "What was it for?"}>
+                  <FieldError id="entry-category-error" errors={[errors.categoryId]} />
+                  {pickerLoading ? (
+                    <div className="grid grid-cols-4 gap-2 sm:grid-cols-5" aria-hidden>
+                      {Array.from({ length: 12 }, (_, i) => (
+                        <Skeleton key={i} className="h-20 rounded-xl" />
+                      ))}
+                    </div>
+                  ) : (
+                    <CategoryPicker
+                      key={kind}
+                      categories={choices}
+                      useCounts={useCounts}
+                      selectedId={entry || prefill.categoryId ? startValues.categoryId : null}
+                      field={form.register("categoryId")}
+                      invalid={!!errors.categoryId}
+                    />
+                  )}
+                </Section>
+              )}
               <Section title="Paid with">
                 <div className="flex flex-wrap gap-2">
                   {paymentMethods.map((method) => (
@@ -274,16 +370,6 @@ export function EntryForm({
               </Section>
             </>
           )}
-
-          <Section title="Date">
-            <DateField
-              value={date}
-              today={today}
-              weekStartsOn={profile.settings.weekStartsOn}
-              onChange={(next) => form.setValue("date", next, { shouldValidate: true })}
-            />
-            <FieldError errors={[errors.date]} />
-          </Section>
 
           <div className="flex flex-col gap-2">
             <FieldLabel htmlFor="entry-note">

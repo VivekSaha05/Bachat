@@ -68,7 +68,7 @@ export function MoneyFlow({ summary }: { summary: MonthSummary }) {
       <div className="flex" style={{ height }}>
         <div className="relative w-2 shrink-0" aria-hidden>
           <span
-            className="absolute inset-x-0 origin-top animate-grow-y rounded-l-full bg-gradient-to-b from-[#42d7f5] to-[#3284ff]"
+            className="absolute inset-x-0 origin-top animate-grow-y rounded-l-full bg-foreground"
             style={{ top: sourceTop, height: sourceHeight }}
           />
         </div>
@@ -81,8 +81,8 @@ export function MoneyFlow({ summary }: { summary: MonthSummary }) {
           <defs>
             {ribbons.map((r) => (
               <linearGradient key={r.key} id={`${id}-${r.key}`}>
-                <stop offset="0%" stopColor="#3284ff" stopOpacity={0.35} />
-                <stop offset="100%" stopColor={r.color} stopOpacity={0.75} />
+                <stop offset="0%" stopColor="var(--foreground)" stopOpacity={0.12} />
+                <stop offset="100%" stopColor={r.color} stopOpacity={0.6} />
               </linearGradient>
             ))}
           </defs>
@@ -117,7 +117,7 @@ export function MoneyFlow({ summary }: { summary: MonthSummary }) {
               />
               <span className="min-w-0">
                 <span className="block truncate text-[13px] text-muted-foreground">{r.label}</span>
-                <span className="num block truncate text-sm font-bold">
+                <span className="num block truncate text-sm font-semibold">
                   {formatINR(r.amount)}{" "}
                   <span className="font-normal text-muted-foreground">
                     {formatPercent(r.amount / total)}

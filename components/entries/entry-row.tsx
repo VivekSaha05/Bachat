@@ -10,6 +10,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { shortCategoryName } from "@/lib/category-types";
+import { formatMonthName, monthKeyOf } from "@/lib/dates";
 import { INCOME_SOURCE_META } from "@/lib/defaults";
 import { entryTitle, type Entry } from "@/lib/entries";
 import { formatINREntry } from "@/lib/money";
@@ -32,11 +34,15 @@ export function EntryRow({
   showMenu?: boolean;
 }) {
   const quickAdd = useQuickAdd();
-  const title = entryTitle(entry, categoryById);
+  const title = shortCategoryName(entryTitle(entry, categoryById), 26);
   const income = entry.kind === "income";
   const category = income ? undefined : categoryById.get(entry.categoryId);
+  /** Money put away is still theirs, so it isn't shown as a loss. */
+  const saved = category?.type === "savings";
   const method = income
-    ? "Income"
+    ? entry.month === monthKeyOf(entry.date)
+      ? "Income"
+      : `For ${formatMonthName(entry.month, "long")}`
     : (paymentMethods.find((m) => m.id === entry.paymentMethod)?.name ?? entry.paymentMethod);
   const details = [dateLabel, method, entry.note].filter(Boolean).join(" · ");
 
@@ -46,25 +52,19 @@ export function EntryRow({
         type="button"
         onClick={() => quickAdd.edit(entry)}
         className={cn(
-          "flex min-h-16 min-w-0 flex-1 items-center gap-3 rounded-xl py-2.5 pl-4 text-left transition-colors duration-150 outline-none hover:bg-accent/60 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset sm:pl-5",
-          showMenu ? "pr-2" : "pr-4 sm:pr-5",
+          "flex min-h-16 min-w-0 flex-1 items-center gap-3.5 py-2.5 pl-5 text-left transition-colors duration-150 outline-none hover:bg-accent/60 focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset sm:pl-6",
+          showMenu ? "pr-2" : "pr-5 sm:pr-6",
         )}
       >
         <CategoryIcon
           icon={income ? INCOME_SOURCE_META[entry.source].icon : (category?.icon ?? "package")}
-          color={income ? "income" : (category?.color ?? "pink")}
         />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-[15px] font-medium">{title}</span>
           <span className="block truncate text-sm text-muted-foreground">{details}</span>
         </span>
-        <span
-          className={cn(
-            "num shrink-0 text-[15px] font-bold",
-            income ? "text-income" : "text-expense",
-          )}
-        >
-          {income ? "+" : "−"}
+        <span className={cn("num shrink-0 text-[15px] font-semibold", income && "text-income")}>
+          {income ? "+" : saved ? "" : "−"}
           {formatINREntry(entry.amount)}
         </span>
       </button>

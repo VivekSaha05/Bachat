@@ -97,3 +97,37 @@ export function countCategoryUse(expenses: readonly Pick<Expense, "categoryId">[
   for (const e of expenses) counts.set(e.categoryId, (counts.get(e.categoryId) ?? 0) + 1);
   return counts;
 }
+
+/** What most people log most, until we know this person's own habits. */
+const COMMON_CATEGORY_IDS = [
+  "groceries",
+  "food",
+  "eating-out",
+  "transport",
+  "shopping",
+  "rent",
+  "mobile",
+  "health",
+];
+
+/** The categories to offer first: most used, then the common ones. Always has the selected one. */
+export function shortlistCategories(
+  categories: readonly Category[],
+  counts: ReadonlyMap<string, number>,
+  selectedId: string | null,
+  size = 8,
+): Category[] {
+  const common = (id: string) => {
+    const index = COMMON_CATEGORY_IDS.indexOf(id);
+    return index === -1 ? COMMON_CATEGORY_IDS.length : index;
+  };
+  return [...categories]
+    .sort(
+      (a, b) =>
+        Number(b.id === selectedId) - Number(a.id === selectedId) ||
+        (counts.get(b.id) ?? 0) - (counts.get(a.id) ?? 0) ||
+        common(a.id) - common(b.id) ||
+        a.order - b.order,
+    )
+    .slice(0, size);
+}

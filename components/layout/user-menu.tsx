@@ -19,6 +19,7 @@ import {
 import { useThemePreference } from "@/components/theme/theme-toggle";
 import { useSession } from "@/hooks/use-auth";
 import { signOut } from "@/lib/auth";
+import { isMockData } from "@/lib/mock/mode";
 import { isThemePreference } from "@/lib/theme";
 import { initials } from "@/lib/utils";
 
@@ -30,7 +31,7 @@ export function UserAvatar({ className }: { className?: string }) {
       {user.photoURL ? (
         <AvatarImage src={user.photoURL} alt="" referrerPolicy="no-referrer" />
       ) : null}
-      <AvatarFallback className="bg-primary/10 text-xs font-semibold text-link">
+      <AvatarFallback className="bg-foreground/[0.07] text-xs font-semibold text-foreground">
         {initials(name)}
       </AvatarFallback>
     </Avatar>
@@ -91,10 +92,14 @@ export function UserMenu() {
             <Monitor className="text-muted-foreground" /> System
           </DropdownMenuRadioItem>
         </DropdownMenuRadioGroup>
-        <DropdownMenuSeparator />
-        <DropdownMenuItem onSelect={() => void handleSignOut()}>
-          <LogOut /> Sign out
-        </DropdownMenuItem>
+        {isMockData ? null : (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onSelect={() => void handleSignOut()}>
+              <LogOut /> Sign out
+            </DropdownMenuItem>
+          </>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );

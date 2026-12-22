@@ -41,7 +41,7 @@ export default function PaceChart({
     <div>
       <ul className="mb-3 flex gap-5 text-[13px] text-muted-foreground">
         <li className="flex items-center gap-2">
-          <span className="h-0.5 w-5 rounded-full bg-primary" aria-hidden />
+          <span className="h-0.5 w-5 rounded-full bg-brand" aria-hidden />
           {formatMonthName(month, "long")}
         </li>
         {compared ? (
@@ -64,8 +64,8 @@ export default function PaceChart({
           >
             <defs>
               <linearGradient id={`${id}-fill`} x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#3284ff" stopOpacity={0.3} />
-                <stop offset="100%" stopColor="#3284ff" stopOpacity={0} />
+                <stop offset="0%" stopColor="var(--brand)" stopOpacity={0.16} />
+                <stop offset="100%" stopColor="var(--brand)" stopOpacity={0} />
               </linearGradient>
             </defs>
             <CartesianGrid vertical={false} stroke="var(--chart-grid)" />
@@ -131,13 +131,13 @@ export default function PaceChart({
             <Area
               dataKey="current"
               type="monotone"
-              stroke="var(--primary)"
-              strokeWidth={2.5}
+              stroke="var(--brand)"
+              strokeWidth={2}
               strokeLinecap="round"
               strokeLinejoin="round"
               fill={`url(#${id}-fill)`}
               dot={false}
-              activeDot={{ r: 5, fill: "var(--primary)", stroke: "var(--card)", strokeWidth: 2 }}
+              activeDot={{ r: 5, fill: "var(--brand)", stroke: "var(--card)", strokeWidth: 2 }}
               isAnimationActive="auto"
               animationDuration={900}
             />
@@ -145,7 +145,7 @@ export default function PaceChart({
               x={pace.day}
               y={pace.current}
               r={5}
-              fill="var(--primary)"
+              fill="var(--brand)"
               stroke="var(--card)"
               strokeWidth={2}
               label={({ viewBox }) => (
