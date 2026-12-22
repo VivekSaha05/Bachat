@@ -248,6 +248,11 @@ This is a personal project, but bug reports and ideas are welcome in
 npm test && npm run typecheck && npm run lint && npm run format:check && npm run build
 ```
 
+## Licence
+
+Released under the [MIT Licence](LICENSE). You can use, change and share the code, as long as you keep the
+copyright notice.
+
 ---
 
 <div align="center">
