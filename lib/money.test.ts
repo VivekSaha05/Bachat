@@ -5,7 +5,10 @@ import {
   formatINREntry,
   formatINRExact,
   formatPercent,
+  groupTyped,
+  groupWhileTyping,
   paiseToInput,
+  paiseToPlain,
   parseAmountToPaise,
   rupeesToPaise,
   sumPaise,
@@ -41,6 +44,7 @@ describe("other formatters", () => {
 
   it("formatINRCompact uses lakh/crore style", () => {
     expect(norm(formatINRCompact(1_50_000_00))).toBe("₹1.5L");
+    expect(norm(formatINRCompact(1_35_000_00))).toBe("₹1.35L");
     expect(norm(formatINRCompact(2_00_00_000_00))).toBe("₹2Cr");
   });
 
@@ -105,7 +109,13 @@ describe("conversions", () => {
     }
     expect(paiseToInput(15050)).toBe("150.50");
     expect(paiseToInput(15000)).toBe("150");
+    expect(paiseToInput(1_00_000_00)).toBe("1,00,000");
     expect(paiseToInput(null)).toBe("");
+  });
+
+  it("paiseToPlain has no commas, for files", () => {
+    expect(paiseToPlain(12_34_567_50)).toBe("1234567.50");
+    expect(paiseToPlain(null)).toBe("");
   });
 
   it("sumPaise adds integers", () => {
@@ -138,5 +148,51 @@ describe("maskAmounts", () => {
       expect(maskAmounts(formatINR(paise))).toBe(HIDDEN_AMOUNT);
       expect(maskAmounts(formatINRExact(paise))).toBe(HIDDEN_AMOUNT);
     }
+  });
+});
+
+describe("commas while typing", () => {
+  it.each([
+    ["", ""],
+    ["1", "1"],
+    ["999", "999"],
+    ["1000", "1,000"],
+    ["50000", "50,000"],
+    ["100000", "1,00,000"],
+    ["1000000", "10,00,000"],
+    ["10000000", "1,00,00,000"],
+    ["1,0000", "10,000"],
+    ["150000.5", "1,50,000.5"],
+    ["1500.", "1,500."],
+    ["₹150000", "₹1,50,000"],
+  ])("%s → %s", (text, expected) => {
+    expect(groupTyped(text)).toBe(expected);
+  });
+
+  it("leaves what isn't a number alone", () => {
+    for (const text of ["abc", "12a", "1.2.3", "-500", "."]) expect(groupTyped(text)).toBe(text);
+  });
+
+  /** Types or deletes at the "|" and shows where the cursor ends up. */
+  const at = (marked: string, deleted: "before" | "after" | null = null) => {
+    const cursor = marked.indexOf("|");
+    const next = groupWhileTyping(marked.replace("|", ""), cursor, deleted);
+    return `${next.text.slice(0, next.cursor)}|${next.text.slice(next.cursor)}`;
+  };
+
+  it("keeps the cursor next to the same digit", () => {
+    expect(at("1000|")).toBe("1,000|");
+    expect(at("50,0000|")).toBe("5,00,000|");
+    expect(at("19|,000")).toBe("19|,000");
+    expect(at("129|,000")).toBe("1,29|,000");
+    expect(at("|5,000")).toBe("|5,000");
+  });
+
+  it("deletes digits as usual, and the digit next to a deleted comma", () => {
+    expect(at("1,00,00|", "before")).toBe("10,000|");
+    expect(at("|00,000", "before")).toBe("|00,000");
+    expect(at("1|000", "before")).toBe("|000");
+    expect(at("12|34,567", "before")).toBe("1|,34,567");
+    expect(at("12|34,567", "after")).toBe("1,2|4,567");
   });
 });

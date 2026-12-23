@@ -1,9 +1,8 @@
 import type { User } from "firebase/auth";
 import { doc, writeBatch } from "firebase/firestore";
 import { todayISO } from "@/lib/dates";
-import { DEFAULT_PAYMENT_METHODS } from "@/lib/defaults";
 import { getDb } from "@/lib/firebase";
-import { buildMockData, MOCK_PAYDAY, MOCK_SALARY } from "@/lib/mock/data";
+import { buildMockData, MOCK_PAYDAY, MOCK_PAYMENT_METHODS, MOCK_SALARY } from "@/lib/mock/data";
 import { isMockData } from "@/lib/mock/mode";
 import { rupeesToPaise } from "@/lib/money";
 import { DEFAULT_SETTINGS } from "@/lib/schemas";
@@ -34,7 +33,7 @@ export function startMockSession(): User {
         payday: MOCK_PAYDAY,
         creditCardMode: "billOnly",
       },
-      paymentMethods: DEFAULT_PAYMENT_METHODS.map((m) => ({ ...m })),
+      paymentMethods: MOCK_PAYMENT_METHODS.map((m) => ({ ...m })),
     });
     for (const [name, docs] of Object.entries(buildMockData(todayISO()))) {
       for (const [id, fields] of Object.entries(docs)) {

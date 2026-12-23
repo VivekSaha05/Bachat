@@ -164,11 +164,6 @@ export function dayLabel(date: ISODate, today: ISODate): string {
   return format(isoToDate(date), pattern);
 }
 
-/** The `count` months ending at (and including) `end`, oldest first. */
-export function lastNMonths(end: MonthKey, count: number): MonthKey[] {
-  return Array.from({ length: count }, (_, i) => addMonthsToKey(end, i - (count - 1)));
-}
-
 /** Every month from `first` to `last`, both included. Empty when `last` comes first. */
 export function monthsInRange(first: MonthKey, last: MonthKey): MonthKey[] {
   const months: MonthKey[] = [];

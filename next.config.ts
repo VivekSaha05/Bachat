@@ -1,3 +1,4 @@
+import { networkInterfaces } from "node:os";
 import type { NextConfig } from "next";
 
 const securityHeaders = [
@@ -9,7 +10,14 @@ const securityHeaders = [
   { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
 ];
 
+/** This computer's own addresses, which change with the Wi-Fi. */
+const ownAddresses = Object.values(networkInterfaces()).flatMap((list) =>
+  (list ?? []).filter((a) => a.family === "IPv4" && !a.internal).map((a) => a.address),
+);
+
 const nextConfig: NextConfig = {
+  // Lets a phone on the same Wi-Fi open the "Network" address of `npm run dev`. Not used in production.
+  allowedDevOrigins: ownAddresses,
   poweredByHeader: false,
   // The idle badge sits on top of the mobile tab bar; errors still show when they happen.
   devIndicators: false,

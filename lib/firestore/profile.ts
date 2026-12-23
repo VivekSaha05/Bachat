@@ -15,7 +15,7 @@ import { DEFAULT_CATEGORIES, DEFAULT_PAYMENT_METHODS, defaultCategoryFields } fr
 import { saved } from "@/lib/mock/mode";
 import { DEFAULT_SETTINGS } from "@/lib/schemas";
 import { localThemePreference } from "@/lib/theme";
-import type { CreditCardMode, UserSettings } from "@/types";
+import type { CreditCardMode, PaymentMethod, UserSettings } from "@/types";
 
 /**
  * While an account is being deleted its profile disappears, which would normally make the
@@ -74,6 +74,10 @@ export async function updateSettings(uid: string, settings: Partial<UserSettings
     Object.entries(settings).map(([key, value]) => [`settings.${key}`, value]),
   );
   await saved(updateDoc(userRawRef(uid), updates));
+}
+
+export async function setPaymentMethods(uid: string, paymentMethods: readonly PaymentMethod[]) {
+  await updateDoc(userRawRef(uid), { paymentMethods });
 }
 
 export async function updateDisplayName(uid: string, displayName: string) {

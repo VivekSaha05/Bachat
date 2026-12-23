@@ -5,9 +5,12 @@ import { isMockData } from "@/lib/mock/mode";
 export function MockDataBar() {
   if (!isMockData) return null;
   return (
-    <p className="flex items-center justify-center gap-2 border-b px-4 py-1.5 text-center text-xs font-medium text-muted-foreground">
+    <aside
+      aria-label="Sample data"
+      className="flex items-center justify-center gap-2 border-b px-4 py-1.5 text-center text-xs font-medium text-muted-foreground"
+    >
       <FlaskConical className="size-3.5 shrink-0 text-warning" aria-hidden />
       Sample data. Changes reset when you reload.
-    </p>
+    </aside>
   );
 }

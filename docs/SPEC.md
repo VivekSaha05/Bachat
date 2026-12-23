@@ -1,6 +1,6 @@
 # Bachat: product spec
 
-This file has two parts: **where the project stands against the spec** (updated 23 Dec 2026), and the
+This file has two parts: **where the project stands against the spec** (updated 24 Dec 2026), and the
 **original spec**, kept word for word as it was given at the start. Where they differ, the first part wins.
 Technical details and decisions are in [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md).
 
@@ -8,14 +8,14 @@ Technical details and decisions are in [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md).
 
 ### Build order
 
-| Phase | Scope                                                                                   | State          |
-| ----- | --------------------------------------------------------------------------------------- | -------------- |
-| 1     | Setup, theme, app shell, Firebase, sign-in, onboarding, category seeding                | ✅ Done        |
-| 2     | Quick Add, Transactions, Dashboard                                                      | ✅ Done        |
-| 3     | Budgets, category management, Bills, plus the owner's extra requests below              | ✅ Done        |
-| 4     | Insights trends, CSV, remaining settings, accessibility pass, security rules tests      | ⏳ Not started |
+| Phase | Scope                                                                                   | State               |
+| ----- | --------------------------------------------------------------------------------------- | ------------------- |
+| 1     | Setup, theme, app shell, Firebase, sign-in, onboarding, category seeding                | ✅ Done             |
+| 2     | Quick Add, Transactions, Dashboard                                                      | ✅ Done             |
+| 3     | Budgets, category management, Bills, plus the owner's extra requests below              | ✅ Done             |
+| 4     | Insights trends, CSV, remaining settings, accessibility pass, security rules tests      | ✅ Built, in review |
 
-The security rules and the README from Phase 4 are already written.
+Everything in the spec is built, except the 50/30/20 card: the five targets do that job.
 
 ### Changed from the original, at the owner's request
 
@@ -39,21 +39,28 @@ The security rules and the README from Phase 4 are already written.
 ### Added beyond the spec
 
 - Tips in plain language, worked out on the device.
-- Sample data mode (`NEXT_PUBLIC_MOCK_DATA`): two years of it, to see every page without an account.
+- Sample data mode (`NEXT_PUBLIC_MOCK_DATA`): two years of it, to see every page without an account, and a made-up
+  bank statement to try the import with.
 - A daily chart on History with all money out, split by type.
 - Amounts are hidden behind stars when the app opens. An eye on Home shows them.
 - History for the last 3, 6 or 9 months, a quarter, the financial year or any dates, compared with the time before.
 - Savings goals: an amount by a month, how much to put in each month, and a bank that fills up.
+- On phones, Add opens without the keyboard: it covered the form. Tapping the amount brings up the keypad. On a
+  computer the amount is still ready to type in.
+- On phones, the Add form stays still while typing, with Save just above the keyboard. Only the close button closes
+  it: swiping it closed happened by accident.
+- Commas appear while typing any amount: 1,00,000.
+- Import reads bank statements too, not only our own files, and never adds the same entry twice.
 - Tabs already visited open straight away: screens share their data instead of loading it again.
 
-### Still to build (Phase 4)
+### Built in Phase 4
 
-- [ ] Income, spent and saved over the last 6 and 12 months: chart and table
-- [ ] "Compared to last month" by category, average daily spend, and the most expensive day of the week
-- [ ] CSV export (a month or everything) and import with column mapping and a preview
-- [ ] Add and rename payment methods; choose the first day of the week
-- [ ] Full keyboard and screen reader pass
-- [ ] Automated tests for the security rules
+- [x] Income, spent and saved over the last 6 and 12 months: chart and table
+- [x] "Compared to last month" by category, average daily spend, and the most expensive day of the week
+- [x] CSV export (what History shows, or everything) and import with column mapping and a preview
+- [x] Add and rename payment methods; choose the first day of the week
+- [x] Keyboard and screen reader pass
+- [x] Automated tests for the security rules (`npm run test:rules`)
 
 ### Acceptance checklist
 
@@ -64,7 +71,7 @@ The security rules and the README from Phase 4 are already written.
 | Switching months updates everything                   | ✅ (without the words "Month closed")                                                      |
 | Over-budget categories are red, in plain language     | ✅                                                                                         |
 | Dark and light both look polished                     | ✅ Checked on phone and desktop sizes                                                      |
-| Another user can never read my data                   | Checked by hand with two accounts on local emulators; **automated tests are still to come** |
+| Another user can never read my data                   | ✅ Automated tests for every collection, and by hand with two accounts on local emulators |
 
 ---
 

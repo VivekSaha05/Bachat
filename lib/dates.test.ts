@@ -14,7 +14,6 @@ import {
   greeting,
   isISODate,
   isMonthKey,
-  lastNMonths,
   monthKeyOf,
   monthRange,
   monthRelation,
@@ -100,10 +99,6 @@ describe("month arithmetic", () => {
     expect(monthKeyOf("2026-12-21")).toBe("2026-12");
     expect(yesterdayISO("2026-03-01")).toBe("2026-02-28");
     expect(yesterdayISO("2027-01-01")).toBe("2026-12-31");
-  });
-
-  it("lastNMonths is oldest first and includes the end month", () => {
-    expect(lastNMonths("2026-02", 4)).toEqual(["2025-11", "2025-12", "2026-01", "2026-02"]);
   });
 
   it("dayOfWeek is timezone-independent", () => {

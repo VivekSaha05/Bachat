@@ -165,7 +165,7 @@ export const goalDocSchema = z.object({
 
 // ---------- form inputs ----------
 
-const AMOUNT_HINT = "Enter an amount like 1500 or 149.50";
+const AMOUNT_HINT = "Enter an amount like 1,500 or 149.50";
 
 /** Required amount typed by a person → positive paise. */
 export const amountInputSchema = z
@@ -364,3 +364,34 @@ export const goalFormSchema = z
   });
 
 export const accountNameSchema = z.object({ displayName: displayNameSchema });
+
+export const paymentMethodFormSchema = z.object({
+  name: z
+    .string()
+    .trim()
+    .min(1, { error: "Give it a name" })
+    .max(40, { error: "Keep it under 40 characters" }),
+});
+
+const importedShape = {
+  date: isoDateSchema,
+  amount: z.number().int().min(1).max(MAX_AMOUNT_PAISE, { error: "The amount is too big" }),
+  note: z.string().max(200),
+};
+/** A row of a CSV file, ready to be saved; see lib/csv-entries.ts. */
+export const importedEntrySchema = z.discriminatedUnion("kind", [
+  z.object({
+    ...importedShape,
+    kind: z.literal("expense"),
+    categoryId: z.string().min(1, { error: "No category" }),
+    paymentMethod: z.string().min(1, { error: "Pick how you paid" }),
+    goalId: z.string().min(1).nullable(),
+  }),
+  z.object({
+    ...importedShape,
+    kind: z.literal("income"),
+    source: incomeSourceSchema,
+    month: monthKeySchema,
+  }),
+]);
+export type ImportedEntry = z.output<typeof importedEntrySchema>;

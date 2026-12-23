@@ -1,0 +1,13 @@
+Sample Bank (made up),,,,
+Account holder,Asha Rao,,,
+Statement period,01/12/2026 to 20/12/2026,,,
+,,,,
+Date,Narration,Withdrawal Amt.,Deposit Amt.,Closing Balance
+02/12/2026,UPI-Bookshop,749.00,,"1,43,251.00"
+05/12/2026,UPI-Vegetable market,412.50,,"1,42,838.50"
+07/12/2026,NEFT-Freelance project,,"25,000.00","1,67,838.50"
+11/12/2026,ATM cash withdrawal,"2,000.00",,"1,65,838.50"
+14/12/2026,UPI-Dentist,"1,800.00",,"1,64,038.50"
+18/12/2026,Fixed deposit matured,,"1,00,000.00","2,64,038.50"
+19/12/2026,Laptop,"62,490.00",,"2,01,548.50"
+Closing balance,,,,"2,01,548.50"

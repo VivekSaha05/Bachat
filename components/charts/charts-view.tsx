@@ -2,9 +2,11 @@
 
 import { ChartPie, Waves } from "lucide-react";
 import dynamic from "next/dynamic";
-import { useMemo, useState, type ReactNode } from "react";
+import { useMemo, useState } from "react";
 import { CategoryIcon } from "@/components/categories/category-icon";
 import { MoneyFlow } from "@/components/charts/money-flow";
+import { Panel, Segments } from "@/components/charts/panel";
+import { Trends } from "@/components/charts/trends";
 import { EmptyMonth, MonthError } from "@/components/entries/month-states";
 import { PageHeader } from "@/components/layout/page-header";
 import { Amount } from "@/components/ui/amount";
@@ -67,46 +69,36 @@ export function ChartsView() {
         </div>
       ) : error ? (
         <MonthError />
-      ) : entries.length === 0 ? (
-        <EmptyMonth />
       ) : (
-        <div className="tiles animate-rise grid-cols-1 lg:grid-cols-12">
-          <WhereItWent key={month} summary={summary} />
-          <Overview pace={pace} month={month} relation={relation} />
-          <Panel title="Biggest spends" className="lg:col-span-12">
-            <TopCategories summaries={summary.categories} />
-          </Panel>
-        </div>
+        <>
+          {entries.length === 0 ? (
+            <EmptyMonth />
+          ) : (
+            <div className="tiles animate-rise grid-cols-1 lg:grid-cols-12">
+              <WhereItWent key={month} summary={summary} />
+              <Overview pace={pace} month={month} relation={relation} />
+              <Panel title="Biggest spends" className="lg:col-span-12">
+                <TopCategories summaries={summary.categories} />
+              </Panel>
+            </div>
+          )}
+          <Trends
+            month={month}
+            today={today}
+            categories={categories}
+            summary={summary}
+            expenses={expenses}
+            previousExpenses={lastMonth.loading || lastMonth.error ? null : lastMonth.items}
+          />
+        </>
       )}
     </>
   );
 }
 
-function Panel({
-  title,
-  action,
-  className,
-  children,
-}: {
-  title: string;
-  action?: ReactNode;
-  className?: string;
-  children: ReactNode;
-}) {
-  return (
-    <section className={cn("min-w-0 bg-card p-5 sm:p-6", className)}>
-      <div className="mb-3 flex min-h-9 items-center justify-between gap-3">
-        <h2 className="font-semibold">{title}</h2>
-        {action}
-      </div>
-      {children}
-    </section>
-  );
-}
-
 const VIEWS = [
-  { value: "ring", label: "Ring", icon: <ChartPie aria-hidden /> },
-  { value: "flow", label: "Flow", icon: <Waves aria-hidden /> },
+  { value: "ring", label: "Ring", show: <ChartPie aria-hidden /> },
+  { value: "flow", label: "Flow", show: <Waves aria-hidden /> },
 ] as const;
 
 function WhereItWent({ summary }: { summary: MonthSummary }) {
@@ -118,25 +110,7 @@ function WhereItWent({ summary }: { summary: MonthSummary }) {
       className="lg:col-span-5"
       action={
         hasSpending ? (
-          <div className="flex rounded-xl bg-muted p-0.5" role="group" aria-label="Chart style">
-            {VIEWS.map((v) => (
-              <button
-                key={v.value}
-                type="button"
-                aria-pressed={view === v.value}
-                onClick={() => setView(v.value)}
-                className={cn(
-                  "flex h-8 items-center gap-1.5 rounded-[0.6rem] px-2.5 text-[13px] font-medium transition-colors duration-150 outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 [&_svg]:size-4",
-                  view === v.value
-                    ? "bg-card text-foreground shadow-card dark:bg-foreground/15"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {v.icon}
-                <span className="sr-only">{v.label}</span>
-              </button>
-            ))}
-          </div>
+          <Segments label="Chart style" options={VIEWS} value={view} onChange={setView} />
         ) : null
       }
     >

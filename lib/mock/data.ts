@@ -9,11 +9,13 @@ import {
 import {
   CREDIT_CARD_BILL_CATEGORY_ID,
   DEFAULT_CATEGORIES,
+  DEFAULT_PAYMENT_METHODS,
   defaultCategoryFields,
   type IncomeSource,
 } from "@/lib/defaults";
 import { rupeesToPaise } from "@/lib/money";
 import { salaryDateFor, type Payday } from "@/lib/payday";
+import { addPaymentMethod } from "@/lib/payment-methods";
 import type {
   categoryDocSchema,
   expenseDocSchema,
@@ -28,6 +30,10 @@ export const MOCK_MONTHS = 24;
 /** Take-home pay in rupees, and when it arrives. */
 export const MOCK_SALARY = 100000;
 export const MOCK_PAYDAY: Payday = "end";
+
+/** The usual ways to pay, and one they added in Settings. */
+export const MOCK_PAYMENT_METHODS = addPaymentMethod([...DEFAULT_PAYMENT_METHODS], "Meal card");
+const MEAL_CARD = MOCK_PAYMENT_METHODS.at(-1)?.id ?? "wallet";
 
 /** Usual budgets, in rupees. */
 const BUDGETS: Record<string, number> = {
@@ -71,7 +77,7 @@ const EVERY_MONTH: readonly Row[] = [
   [9, "subscriptions", 649, "upi", "Netflix"],
   [10, "internet", 999, "upi"],
   [10, "other-savings", 2500, "upi", "Digital gold"],
-  [11, "food", 640, "cash", "Tiffin"],
+  [11, "food", 640, MEAL_CARD, "Tiffin"],
   [12, "shopping", 3499, "upi", "Running shoes"],
   [13, "eating-out", 1240, "upi", "Swiggy"],
   [14, "transport", 780, "upi", "Cab to airport"],
@@ -83,7 +89,7 @@ const EVERY_MONTH: readonly Row[] = [
   [20, "shopping", 1899, "upi", "Shirt"],
   [21, "eating-out", 690, "upi", "Zomato"],
   [22, "groceries", 1310, "upi"],
-  [22, "food", 180, "cash", "Lunch"],
+  [22, "food", 180, MEAL_CARD, "Lunch"],
   [23, "transport", 950, "debit-card", "Petrol"],
   [24, CREDIT_CARD_BILL_CATEGORY_ID, 3100, "net-banking", BLUE_CARD],
   [25, "mobile", 349, "upi"],

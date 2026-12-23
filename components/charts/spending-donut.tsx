@@ -52,6 +52,7 @@ export default function SpendingDonut({ summary }: { summary: MonthSummary }) {
             stroke="var(--card)"
             strokeWidth={slices.length > 1 ? 2 : 0}
             isAnimationActive={false}
+            rootTabIndex={-1}
             onMouseEnter={(_, index) => setActive(slices[index]?.type ?? null)}
             onMouseLeave={() => setActive(null)}
           />

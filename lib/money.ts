@@ -27,7 +27,7 @@ const inrCompact = new Intl.NumberFormat("en-IN", {
   style: "currency",
   currency: "INR",
   notation: "compact",
-  maximumFractionDigits: 1,
+  maximumFractionDigits: 2,
 });
 
 /** ₹1,00,000 — whole rupees, Indian digit grouping. */
@@ -89,14 +89,54 @@ export function rupeesToPaise(rupees: number): Paise {
   return rupees < 0 ? -paise : paise;
 }
 
-/** Value to pre-fill an amount input with: "150" or "150.50" (no grouping, no symbol). */
-export function paiseToInput(paise: Paise | null | undefined): string {
+/** "150000" or "150.50": a plain number for files, with no commas and no symbol. */
+export function paiseToPlain(paise: Paise | null | undefined): string {
   if (paise == null) return "";
   const sign = paise < 0 ? "-" : "";
   const abs = Math.abs(paise);
   const rupees = Math.floor(abs / 100);
   const rest = abs % 100;
   return rest === 0 ? `${sign}${rupees}` : `${sign}${rupees}.${String(rest).padStart(2, "0")}`;
+}
+
+/** Value to pre-fill an amount input with: "1,50,000" or "150.50". */
+export function paiseToInput(paise: Paise | null | undefined): string {
+  return groupTyped(paiseToPlain(paise));
+}
+
+const TYPED_PATTERN = /^(\s*(?:₹|rs\.?)?\s*)(\d+)(\.\d*)?$/i;
+
+/** Commas for what someone typed: "150000" → "1,50,000". Anything that isn't a number stays as it is. */
+export function groupTyped(text: string): string {
+  const match = TYPED_PATTERN.exec(text.replaceAll(",", ""));
+  if (!match) return text;
+  const [, symbol = "", rupees = "", paise = ""] = match;
+  return symbol + rupees.replace(/\B(?=(?:\d{2})*\d{3}$)/g, ",") + paise;
+}
+
+/**
+ * `groupTyped` for a field in use: keeps the cursor next to the same digit. Deleting a comma takes
+ * the digit beside it, since the comma alone would come straight back.
+ */
+export function groupWhileTyping(
+  text: string,
+  cursor: number,
+  deleted: "before" | "after" | null = null,
+): { text: string; cursor: number } {
+  let typed = text;
+  let at = cursor;
+  if (deleted && groupTyped(typed) === `${typed.slice(0, at)},${typed.slice(at)}`) {
+    if (deleted === "before") at -= 1;
+    typed = typed.slice(0, at) + typed.slice(at + 1);
+  }
+  const grouped = groupTyped(typed);
+  let left = typed.slice(0, at).replaceAll(",", "").length;
+  let position = 0;
+  while (left > 0 && position < grouped.length) {
+    if (grouped[position] !== ",") left -= 1;
+    position += 1;
+  }
+  return { text: grouped, cursor: position };
 }
 
 /** Sum a list of paise values safely (integers in, integer out). */

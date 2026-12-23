@@ -26,6 +26,11 @@ function incomeFields(input: IncomeInput) {
   };
 }
 
+export const newIncomeFields = (input: IncomeInput) => ({
+  ...incomeFields(input),
+  createdAt: serverTimestamp(),
+});
+
 /**
  * Create an income. The id is known immediately so the UI can update optimistically;
  * `committed` resolves once the server has the write (it waits while offline).
@@ -37,7 +42,7 @@ export function addIncome(
   id?: string,
 ): { id: string; committed: Promise<void> } {
   const ref = id ? doc(incomesCol(uid), id) : doc(incomesCol(uid));
-  const committed = setDoc(ref, { ...incomeFields(input), createdAt: serverTimestamp() });
+  const committed = setDoc(ref, newIncomeFields(input));
   return { id: ref.id, committed };
 }
 

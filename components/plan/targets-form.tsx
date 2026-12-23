@@ -151,7 +151,7 @@ export function TargetsForm({
                     {PLAN_HINTS[id]}
                   </span>
                 </label>
-                <div className="w-28 shrink-0">
+                <div className={cn("shrink-0", targets.unit === "rupees" ? "w-34" : "w-28")}>
                   <div className="relative">
                     {targets.unit === "rupees" ? (
                       <span

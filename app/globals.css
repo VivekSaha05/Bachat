@@ -66,6 +66,8 @@
   --track: #e3e7ee;
   --chart-grid: #eceef2;
   --chart-axis: #5b6477;
+  /* Income in "Month by month", next to ink (spent) and blue (saved). Checked for colour blindness. */
+  --chart-income: #7f8a9f;
   /* Progress, chart lines and anything else that carries the brand blue. */
   --brand: #2b63dc;
   /* The one dark panel on each screen. It stays midnight in both themes. */
@@ -126,6 +128,7 @@
   --track: #29334a;
   --chart-grid: rgb(255 255 255 / 0.07);
   --chart-axis: #97a3b8;
+  --chart-income: #66728a;
   --brand: #5f95ff;
   --hero: #162039;
   --card-shadow: none;

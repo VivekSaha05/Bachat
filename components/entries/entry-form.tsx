@@ -22,6 +22,7 @@ import { useAmounts } from "@/hooks/use-amounts";
 import { useCategories } from "@/hooks/use-categories";
 import { useEntryActions, type EntryInput } from "@/hooks/use-entry-actions";
 import { useGoals } from "@/hooks/use-goals";
+import { hasTouchKeyboard } from "@/hooks/use-keyboard-fit";
 import { useExpenses } from "@/hooks/use-month-entries";
 import {
   addMonthsToKey,
@@ -121,6 +122,7 @@ export function EntryForm({
   const { uid, profile } = useSession();
   const actions = useEntryActions();
   const { hidden } = useAmounts();
+  const [onTouch] = useState(hasTouchKeyboard);
   const today = todayISO();
   const thisMonth = monthKeyOf(today);
 
@@ -151,7 +153,7 @@ export function EntryForm({
     resolver: zodResolver(entryFormSchema),
     defaultValues: startValues,
   });
-  const { errors } = form.formState;
+  const { errors, dirtyFields } = form.formState;
   const [kind, date, amount, source, categoryId] = useWatch({
     control: form.control,
     name: ["kind", "date", "amount", "source", "categoryId"],
@@ -240,7 +242,12 @@ export function EntryForm({
   return (
     <>
       <form onSubmit={submit(false)} noValidate className="flex min-h-0 flex-1 flex-col">
-        <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto overscroll-contain px-4 pt-1 pb-6 sm:px-6">
+        <div
+          data-drawer-fields
+          // On phones, text starts where the "Spent" button does: beside the rounded corners of the
+          // boxes, text on their very edge looks like it sticks out.
+          className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto overscroll-contain px-4 pt-1 pb-6 sm:px-6 pointer-coarse:px-4 pointer-coarse:[&_:is(legend,p,[data-slot=field-label],[data-slot=field-error])]:pl-1"
+        >
           {entry ? null : (
             <div
               className="grid grid-cols-3 rounded-xl bg-foreground/[0.05] p-1"
@@ -268,7 +275,8 @@ export function EntryForm({
               id="entry-amount"
               variant="hero"
               placeholder="0"
-              autoFocus={!entry}
+              // On a phone the keyboard would cover half the form before they have seen it.
+              autoFocus={!entry && !onTouch}
               aria-invalid={!!errors.amount}
               aria-describedby={errors.amount ? "entry-amount-error" : undefined}
               {...form.register("amount")}
@@ -423,7 +431,7 @@ export function EntryForm({
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-2 border-t bg-background px-4 pt-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))] sm:px-6">
+        <div className="grid grid-cols-2 gap-2 border-t bg-background px-4 pt-3 pb-[calc(0.75rem+max(0px,env(safe-area-inset-bottom)-var(--kb-covered,0px)))] sm:px-6 pointer-coarse:px-4">
           {entry ? (
             <Button
               type="button"
@@ -448,7 +456,7 @@ export function EntryForm({
           <Button type="submit" size="lg" className="num min-w-0">
             {entry ? (
               "Save changes"
-            ) : typed && (!hidden || form.formState.dirtyFields.amount) ? (
+            ) : typed && (!hidden || dirtyFields.amount) ? (
               <span>
                 Save <Amount value={typed} exact reveal />
               </span>

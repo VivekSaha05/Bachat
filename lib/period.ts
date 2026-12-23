@@ -71,17 +71,21 @@ function wholeMonths(first: MonthKey, count: number): Period {
   };
 }
 
+/** The `count` months ending with `month`. */
+export const lastMonths = (month: MonthKey, count: number): Period =>
+  wholeMonths(addMonthsToKey(month, 1 - count), count);
+
 export function periodFor(id: PeriodId, month: MonthKey, custom: DateRange): Period {
   const year = financialYearStart(month);
   switch (id) {
     case "month":
       return wholeMonths(month, 1);
     case "last3":
-      return wholeMonths(addMonthsToKey(month, -2), 3);
+      return lastMonths(month, 3);
     case "last6":
-      return wholeMonths(addMonthsToKey(month, -5), 6);
+      return lastMonths(month, 6);
     case "last9":
-      return wholeMonths(addMonthsToKey(month, -8), 9);
+      return lastMonths(month, 9);
     case "q1":
       return wholeMonths(year, 3);
     case "q2":

@@ -3,7 +3,7 @@ import { billsDueNextMonth, billStatuses, billsToRemind } from "@/lib/bills";
 import { addMonthsToKey, monthKeyOf } from "@/lib/dates";
 import { DEFAULT_PAYMENT_METHODS, INCOME_SOURCES } from "@/lib/defaults";
 import { goalProgress } from "@/lib/goals";
-import { buildMockData, MOCK_MONTHS } from "@/lib/mock/data";
+import { buildMockData, MOCK_MONTHS, MOCK_PAYMENT_METHODS } from "@/lib/mock/data";
 import { inPeriod, periodFor, previousPeriod } from "@/lib/period";
 import {
   categoryDocSchema,
@@ -44,7 +44,7 @@ describe.each(["2026-12-23", "2027-01-01", "2027-02-28", "2027-03-31"])(
     });
 
     it("only uses categories and payment methods that exist", () => {
-      const methods = new Set(DEFAULT_PAYMENT_METHODS.map((m) => m.id));
+      const methods = new Set(MOCK_PAYMENT_METHODS.map((m) => m.id));
       const used = [
         ...expenses.map(([, e]) => e.categoryId),
         ...Object.values(data.budgets).map((b) => b.categoryId),
@@ -52,6 +52,12 @@ describe.each(["2026-12-23", "2027-01-01", "2027-02-28", "2027-03-31"])(
       ];
       expect(used.filter((id) => !data.categories[id])).toEqual([]);
       expect(expenses.filter(([, e]) => !methods.has(e.paymentMethod))).toEqual([]);
+    });
+
+    it("pays with a method they added themselves", () => {
+      const own = MOCK_PAYMENT_METHODS.slice(DEFAULT_PAYMENT_METHODS.length);
+      expect(own.map((m) => m.name)).toEqual(["Meal card"]);
+      expect(expenses.some(([, e]) => e.paymentMethod === own[0]?.id)).toBe(true);
     });
 
     const bills = Object.entries(data.recurringBills).map(([id, b]) => ({

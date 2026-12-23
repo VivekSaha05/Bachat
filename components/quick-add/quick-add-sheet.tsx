@@ -23,6 +23,7 @@ export function QuickAddSheet({
       open={open}
       onOpenChange={onOpenChange}
       title={!entry ? "Add" : entry.kind === "expense" ? "Edit expense" : "Edit income"}
+      steady
       description={entry ? "Change or delete this entry" : "Add an expense or income"}
     >
       <EntryForm

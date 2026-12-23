@@ -66,12 +66,16 @@ It uses plain words instead of finance terms, is designed for phones first, and 
 
 **Track**
 
-- **Quick Add:** spent, saved or received, in a few taps. Press <kbd>N</kbd> on a computer.
+- **Quick Add:** spent, saved or received, in a few taps. Commas appear as you type, so 1,00,000 is easy to
+  tell from 10,00,000. On a phone, the form stays still while you type and only the ✕ closes it. Press
+  <kbd>N</kbd> on a computer.
 - **History:** search, filters, day totals and a daily chart split by type. Edit anything; undo a delete.
 - **Any stretch of time:** the last 3, 6 or 9 months, a quarter, the financial year or your own dates, compared
   with the time before.
 - **Charts:** where your money went as a ring or a flow, how this month compares with the last one, and your
   biggest spends.
+- **Trends:** received, spent and saved over 6 or 12 months, what you spend more or less on than last month, and
+  your biggest spending day of the week.
 
 **Plan**
 
@@ -85,13 +89,16 @@ It uses plain words instead of finance terms, is designed for phones first, and 
 - **Payday aware:** paid on the last working day? That salary counts for the month you'll spend it in.
 - **Credit card dates:** a bill that comes on the 15th and is due on the 5th lands in the next month, and each card is ticked off separately.
 - **Bills checklist:** what's paid, what's due and what's late, with reminders on Home.
-- **Your categories:** 28 to start with. Add, rename, reorder or archive them.
+- **Your categories:** 28 to start with. Add, rename, reorder or archive them. Name your own ways to pay, too.
+- **Your data is yours:** download everything as CSV, or add entries from a bank statement or another app. You
+  check the columns first, and nothing is added twice.
 
 **Everywhere**
 
 - **Private by default:** amounts are hidden behind stars when the app opens, and again after 5 minutes away.
   Tap the eye to see them.
 - **Quick:** a tab you have already opened shows up straight away.
+- Works with a keyboard and a screen reader, and respects reduced motion.
 - Light, dark and system themes, from a 360px phone to a desktop.
 - Keeps working when the connection drops; changes sync when you're back online.
 - Sign in with Google or email. Delete your account and its data at any time.
@@ -118,8 +125,11 @@ NEXT_PUBLIC_MOCK_DATA=true
 ```
 
 Then run `npm run dev` and open <http://localhost:3000>. Every page fills with two years of sample data: a
-month-end salary, two credit cards, bills, limits, and savings goals at every stage. It needs no Firebase and no sign-in, and
-changes reset when you reload. Set it back to `false` and restart to use real data.
+month-end salary, two credit cards, bills, limits, and savings goals at every stage. It needs no Firebase and no
+sign-in, and changes reset when you reload. Set it back to `false` and restart to use real data.
+
+To try an import, go to Settings → Add from a file and pick
+[`docs/sample-bank-statement.csv`](docs/sample-bank-statement.csv).
 
 ### Connect your own Firebase
 
@@ -159,18 +169,25 @@ Values are read when the app starts or is built, so restart (or redeploy) after 
 values identify your project and aren't secret; the security rules are what protect the data. `.env.local`
 is git-ignored.
 
+### See it on your phone
+
+With the phone and computer on the same Wi-Fi, run `npm run dev` and open the **Network** address it prints, like
+`http://192.168.1.5:3000`. Changes show up as you save. If you switch Wi-Fi, start it again. Sample data is the
+easiest way to try it.
+
 ## Scripts
 
-| Command                | What it does                             |
-| ---------------------- | ---------------------------------------- |
-| `npm run dev`          | Start the development server             |
-| `npm run build`        | Build for production                     |
-| `npm start`            | Serve the production build               |
-| `npm test`             | Run the unit tests                       |
-| `npm run typecheck`    | Check types with strict TypeScript       |
-| `npm run lint`         | Run ESLint                               |
-| `npm run format`       | Format everything with Prettier          |
-| `npm run format:check` | Check the formatting without changing it |
+| Command                | What it does                                                               |
+| ---------------------- | -------------------------------------------------------------------------- |
+| `npm run dev`          | Start the development server                                               |
+| `npm run build`        | Build for production                                                       |
+| `npm start`            | Serve the production build                                                 |
+| `npm test`             | Run the unit tests                                                         |
+| `npm run test:rules`   | Test the security rules in the Firestore emulator (needs Java 25 or newer) |
+| `npm run typecheck`    | Check types with strict TypeScript                                         |
+| `npm run lint`         | Run ESLint                                                                 |
+| `npm run format`       | Format everything with Prettier                                            |
+| `npm run format:check` | Check the formatting without changing it                                   |
 
 ## Deploy
 
@@ -234,6 +251,8 @@ lib/
   payday.ts        which month a salary counts in
   period.ts        quarters, financial years and other stretches of time
   goals.ts         savings goals
+  trends.ts        month by month, and what changed
+  csv-entries.ts   entries to CSV and back
   money.ts         paise, parsing and formatting
   dates.ts         calendar helpers
   schemas.ts       zod schemas for forms and documents
@@ -241,7 +260,8 @@ lib/
   firestore/       database paths, checks and everything that writes
   mock/            sample data
 firestore.rules    who can read and write what
-docs/              project notes and the original spec
+tests/             security rules tests
+docs/              project notes, the original spec and a sample bank statement
 ```
 
 For the data model, design system and known gotchas, read
@@ -250,6 +270,7 @@ For the data model, design system and known gotchas, read
 ## Privacy and security
 
 - Your entries live under your own user ID, and the rules let only that signed-in account read or change them.
+  Automated tests check this for every kind of data.
 - The app has no ads and no analytics.
 - Signing out clears the copy saved on the device and everything on screen. Deleting your account deletes its data too.
 
@@ -259,7 +280,8 @@ For the data model, design system and known gotchas, read
 - [x] **Phase 2:** Quick Add, History, Home
 - [x] **Phase 3:** targets, limits, categories, bills, month-end paydays, sample data
 - [x] **After Phase 3:** savings goals, longer periods in History, hidden amounts, Charts up front, faster tabs
-- [ ] **Phase 4:** trends over 6 and 12 months, CSV import and export, custom payment methods, automated tests for the security rules
+- [x] **Phase 4:** trends over 6 and 12 months, CSV import and export, custom payment methods, an accessibility pass, automated tests for the security rules
+- [x] **After Phase 4:** an Add form made for phone keyboards, commas while you type
 
 ## Contributing
 

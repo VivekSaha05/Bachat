@@ -1,5 +1,6 @@
 "use client";
 
+import { Download } from "lucide-react";
 import { useMemo, useState } from "react";
 import { flushSync } from "react-dom";
 import { EntryRow } from "@/components/entries/entry-row";
@@ -13,6 +14,7 @@ import { Amount } from "@/components/ui/amount";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSession } from "@/hooks/use-auth";
+import { useCsvDownload } from "@/hooks/use-csv-download";
 import { useMonth } from "@/hooks/use-month";
 import { useMonthEntries, usePeriodEntries } from "@/hooks/use-month-entries";
 import { dayLabel, monthKeyOf } from "@/lib/dates";
@@ -33,6 +35,7 @@ const DAYS_AT_FIRST = 40;
 export function TransactionsView() {
   const { profile } = useSession();
   const { month, today } = useMonth();
+  const csv = useCsvDownload();
   const [periodId, setPeriodId] = useState<PeriodId>("month");
   const [custom, setCustom] = useState<DateRange>({ from: today, to: today });
   const isMonth = periodId === "month";
@@ -97,7 +100,25 @@ export function TransactionsView() {
 
   return (
     <>
-      <PageHeader title="History" className="mb-3" />
+      <PageHeader
+        title="History"
+        className="mb-3"
+        actions={
+          shown.length > 0 && !loading && !error ? (
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={!csv.ready}
+              // Exactly what's listed: the period on screen, with any search and filters.
+              onClick={() =>
+                csv.download(shown, isMonth ? month : `${period.from}-to-${period.to}`)
+              }
+            >
+              <Download aria-hidden /> Download
+            </Button>
+          ) : null
+        }
+      />
       <PeriodPicker
         value={periodId}
         month={month}

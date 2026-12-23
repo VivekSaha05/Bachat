@@ -34,6 +34,12 @@ function expenseFields(input: ExpenseInput) {
   };
 }
 
+export const newExpenseFields = (input: ExpenseInput) => ({
+  ...expenseFields(input),
+  ...(input.goalId ? { goalId: input.goalId } : {}),
+  createdAt: serverTimestamp(),
+});
+
 /**
  * Create an expense. The id is known immediately so the UI can update optimistically;
  * `committed` resolves once the server has the write (it waits while offline).
@@ -45,11 +51,7 @@ export function addExpense(
   id?: string,
 ): { id: string; committed: Promise<void> } {
   const ref = id ? doc(expensesCol(uid), id) : doc(expensesCol(uid));
-  const committed = setDoc(ref, {
-    ...expenseFields(input),
-    ...(input.goalId ? { goalId: input.goalId } : {}),
-    createdAt: serverTimestamp(),
-  });
+  const committed = setDoc(ref, newExpenseFields(input));
   return { id: ref.id, committed };
 }
 

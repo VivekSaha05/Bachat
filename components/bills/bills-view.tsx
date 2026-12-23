@@ -333,7 +333,7 @@ function BillRow({
           variant={state === "overdue" ? "default" : "outline"}
           className="order-last h-10 basis-[calc(100%-0.75rem)] sm:order-none sm:h-9 sm:basis-auto"
           onClick={onPay}
-          aria-label={`Mark ${bill.name} as paid`}
+          aria-label={`Mark as paid: ${bill.name}`}
         >
           Mark as paid
         </Button>

@@ -4,9 +4,9 @@ Everything needed to continue building Bachat on another machine, by yourself or
 assistant. Read it together with [SPEC.md](SPEC.md): the original requirements, with a summary of what
 was built, changed and is still to do.
 
-_Last updated: 23 Dec 2026 · Status: **Phases 1 to 3 of 4 are built, pushed and live** at
-<https://mybachat.vercel.app>. The owner is reviewing Phase 3. **Phase 4 is next** and waits for their
-go-ahead._
+_Last updated: 24 Dec 2026 · Status: **all 4 phases are built.** The app is live at <https://mybachat.vercel.app>.
+The newest work is Phase 4, and after it the phone version of the Add form and commas in amounts. The owner still
+has to try these with a real account and a real iPhone._
 
 **In this file:** 1 Set up · 2 Where things stand · 3 How we work · 4 Stack and gotchas ·
 5 Architecture · 6 Design · 7 What the app does · 8 Remaining work · 9 How to check changes
@@ -33,8 +33,10 @@ go-ahead._
    server: env vars are read only at start-up.
 6. **Check everything is green:**
    `npm test && npm run typecheck && npm run lint && npm run format:check && npm run build`
-   (240 unit tests; build produces 15 static routes).
-7. **Firebase CLI** (optional, for deploying rules or indexes):
+   (301 unit tests; build produces 16 static routes).
+7. **Security rules tests** (optional): `npm run test:rules`. Needs Java 25 or newer; the first run
+   downloads the Firebase tools and the emulator.
+8. **Firebase CLI** (optional, for deploying rules or indexes):
    `npm install -g firebase-tools`, `firebase login` (your personal Google account),
    `firebase use --add` → pick `bachat-f89f8`.
 
@@ -44,12 +46,12 @@ go-ahead._
 
 ### Done
 
-| Phase | What                                                                                                                                   | State                          |
-| ----- | -------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ |
-| 1     | Setup, design system, app shell, sign-in, onboarding, category seeding, settings                                                       | ✅ live                        |
-| 2     | Quick Add, History, Home                                                                                                               | ✅ live, tried by the owner    |
-| 3     | Targets, limits, categories, bills, tips, Charts page, payday setting, sample data mode, the premium redesign, new README, MIT licence | ✅ live, being reviewed        |
-| 4     | Trends, CSV, payment methods, accessibility pass, rules tests                                                                          | ⏳ not started (see section 8) |
+| Phase | What                                                                                                                                   | State                       |
+| ----- | -------------------------------------------------------------------------------------------------------------------------------------- | --------------------------- |
+| 1     | Setup, design system, app shell, sign-in, onboarding, category seeding, settings                                                       | ✅ live                     |
+| 2     | Quick Add, History, Home                                                                                                               | ✅ live, tried by the owner |
+| 3     | Targets, limits, categories, bills, tips, Charts page, payday setting, sample data mode, the premium redesign, new README, MIT licence | ✅ live                     |
+| 4     | Trends, CSV, payment methods, accessibility pass, rules tests                                                                          | ✅ built, in review         |
 
 What the owner asked for during Phase 3, beyond the spec (details in section 7):
 
@@ -65,8 +67,9 @@ wallet-shaped "B"; sources in `public/brand/`, used in `components/brand/logo.ts
 `app/apple-icon.png`).
 
 **How far it has been tested:** Phase 3 was clicked through with sample data, in light and dark, on phone
-and desktop sizes. Only part of it has been used with a real account, and the security rules have no
-automated tests yet.
+and desktop sizes, and so was Phase 4. Phase 4 was also tried with an account on the local Firebase emulators
+and the real rules (a 600-row import, the same file twice, undo, no connection, download, payment methods).
+Only part of the app has been used with a real account.
 
 ### Firebase project: `bachat-f89f8` (Spark / free plan)
 
@@ -80,7 +83,15 @@ automated tests yet.
 | Composite indexes (`firestore.indexes.json`) | None: queries filter on one field and sort on the device           |
 | Sign-up with email and password              | ⏳ not confirmed by the owner                                      |
 
-**Built after Phase 3, not pushed yet (23 Dec 2026):** Charts in the tab bar with a floating +, hidden
+**After Phase 4 (24 Dec 2026), asked for by the owner:** on phones the Add form stays still when the keyboard opens
+and only its ✕ closes it ("A phone's keyboard and a bottom drawer" in section 4), and commas appear while typing any
+amount ("Forms" in section 5).
+
+**Phase 4 (23 Dec 2026).** What was built is in section 7; how it works is under "CSV" and "Trends" in section 5.
+
+`firestore.rules` did **not** change in either, so there is nothing to publish.
+
+**Built after Phase 3 (pushed, 23 Dec 2026):** Charts in the tab bar with a floating +, hidden
 amounts, History periods with a comparison, and savings goals, then a code clean-up (below). The owner has published the rules these need
 (`goals`, and `goalId` on expenses) and tried goals with their real account.
 
@@ -105,7 +116,9 @@ in the next month, and `billDay` on bills. With older rules, saving any of these
    month" payday, a month-end salary, and a card bill due next month.
 2. Owner: check that an account made before Phase 3 gained "Emergency fund" and "Other savings"
    (`useSavingsSetup` adds them on the first visit).
-3. Owner: say what to change in Phase 3, or give the go-ahead for Phase 4.
+3. Owner: add an entry on the iPhone, typing the amount and a note, and check that nothing jumps.
+4. Owner: try "Add from a file" with a real bank statement: every bank names its columns differently.
+5. Owner: decide on the open questions in section 8.
 
 GitHub and Vercel are handled by the owner. Vercel deploys on push, so **publish rules before pushing** a
 change that needs them.
@@ -137,11 +150,11 @@ change that needs them.
 | Theme       | `next-themes` 0.4.6                                                                                                |                                                                                                       |
 | Firebase    | `firebase` 13.5 (modular)                                                                                          | Client SDK only; no Admin SDK, no server code                                                         |
 | Forms       | `react-hook-form` 7.94 + `@hookform/resolvers` 7 + `zod` **4.6**                                                   | zod 4: `{ error: "…" }` instead of `message`, `z.email()`, `.catch()` for repair                      |
-| Charts      | `recharts` 3.11                                                                                                    | Loaded on demand by the pace chart and the ring                                                       |
+| Charts      | `recharts` 3.11                                                                                                    | Loaded on demand by the ring, pace and month charts                                                   |
 | Dates       | `date-fns` 4.4, `react-day-picker` 10                                                                              |                                                                                                       |
 | Icons       | `lucide-react` 1.x                                                                                                 | Brand icons were removed in 1.x (the Google "G" is an inline SVG in `components/auth/auth-parts.tsx`) |
 | Toasts      | `sonner` 2                                                                                                         |                                                                                                       |
-| Tests       | `vitest` 5.1                                                                                                       | `include: ["**/*.test.ts"]`, `TZ=Asia/Kolkata`                                                        |
+| Tests       | `vitest` 5.1; `@firebase/rules-unit-testing` 6                                                                     | `*.test.ts`, `TZ=Asia/Kolkata`. Rules: `tests/*.spec.ts` with `vitest.rules.config.ts`                |
 | Lint/format | ESLint 10 flat config (`eslint-config-next`, `eslint-config-prettier`), Prettier 3 + `prettier-plugin-tailwindcss` | `no-explicit-any` is an **error**; type-only imports enforced                                         |
 
 ### Next.js 16 specifics
@@ -154,6 +167,8 @@ change that needs them.
 - `next lint` is gone → `npm run lint` runs `eslint .`.
 - Dev output lives in `.next/dev`. After **deleting a route**, `tsc` can fail on stale types in
   `.next/dev/types`; fix it with `rm -rf .next/dev`.
+- **On a phone:** open the "Network" address that `npm run dev` prints, on the same Wi-Fi. Next blocks other devices
+  by default; `allowedDevOrigins` in `next.config.ts` allows this computer's own addresses. Restart after changing Wi-Fi.
 - `devIndicators: false` in `next.config.ts` (the floating dev badge covered the mobile tab bar).
 
 ### Other gotchas we hit
@@ -170,7 +185,16 @@ change that needs them.
 - **Firebase provider check:** the old `identitytoolkit/v3/relyingparty/getProjectConfig` endpoint
   wrongly reports sign-in providers as disabled for this project. Check in the console instead.
 - **Firestore emulator** needs Java 25+ with current firebase-tools. Java isn't installed on the owner's
-  laptop yet, which is why the rules have no automated tests.
+  laptop yet, so `npm run test:rules` doesn't run there; the unit tests don't need it.
+- **Dialogs opened from state have no trigger**, so Radix can't give the keyboard back when they close.
+  `returnFocus` (`lib/return-focus.ts`) does it for every `FormDrawer` and `AlertDialog`.
+- **A phone's keyboard and a bottom drawer:** iPhones move the page up for the keyboard, and the drawer library
+  (vaul) lifted the drawer as well, so the Add form flew off the top. `FormDrawer` with `steady` turns vaul's
+  part off and uses `useKeyboardFit`: the drawer stays still and only its fields scroll. **Only the Add form uses
+  `steady`**; the other forms still have vaul's behaviour. On phones the Add form no longer focuses the
+  amount by itself, and **only its close button closes it**: no swipe, no pull bar, and a tap outside just puts the
+  keyboard away (people closed it by accident). On a computer nothing changed. Checked with a simulated keyboard,
+  not yet on a real iPhone.
 - **`net::ERR_BLOCKED_BY_CLIENT` on Firestore requests** comes from an ad blocker or Brave Shields. If
   saving fails too, look for `permission-denied`: usually the rules weren't published.
 - **"This library called use() to suspend…"** in development: seen once, never reproduced. Nothing in this
@@ -191,7 +215,7 @@ app/
   (auth)/               login, signup, forgot-password: guest-only (<GuestOnly>)
   (onboarding)/         3-step setup after sign-up (<RequireAuth mode="onboarding">)
   (app)/                dashboard, transactions, budgets, budgets/categories, insights, bills,
-                        settings (<RequireAuth mode="app"> + <AppShell>)
+                        settings, settings/import (<RequireAuth mode="app"> + <AppShell>)
   not-found.tsx, error.tsx, icon.svg, apple-icon.png, globals.css
 components/
   ui/                   shadcn primitives (restyled, see §6), confirm-dialog, form-drawer, amount
@@ -201,27 +225,29 @@ components/
   budgets/              budgets-view ("My plan" / "Limits" / "Goals"), budget-row, categories-view, category-form,
                         sortable-categories
   categories/           category-icon
-  charts/               charts-view, money-flow, pace-chart, spending-donut
+  charts/               charts-view, money-flow, pace-chart, spending-donut, trends, trend-chart,
+                        panel (tile and small switch)
   dashboard/            dashboard-view, bills-reminder, status-pill
   entries/              entry-form (add + edit), category-picker, date-field, choice-chip, entry-row,
                         delete-entry-dialog, month-states (empty / error)
   transactions/         transactions-view, transaction-filters, period-picker, month-strip, period-summary,
                         out-bars (the bars both use)
   goals/                goals-view, goal-form, goal-bank (the drawing)
+  import/               import-view (pick a file), import-review (check it and save)
   forms/private-input   a money field that shows stars while amounts are hidden
-  forms/amount-input    ₹-prefixed amount field, numeric keypad, Indian-grouping preview; "hero" size
+  forms/amount-input    ₹-prefixed amount field, numeric keypad, commas while typing; "hero" size
   layout/               app-shell, sidebar, top-bar, bottom-nav, month-switcher, user-menu,
                         page-header, mock-data-bar, skeletons, nav-items
   onboarding/           onboarding-flow + salary / plan / card-mode steps
   plan/                 my-plan, plan-line, targets-form, tip-list
   providers/            providers (theme, auth, toaster), auth-provider, theme-sync
   quick-add/            quick-add-provider (context + "N" shortcut), quick-add-sheet (drawer), types
-  settings/             settings-view, payday-picker, credit-card-mode-picker, delete-account-dialog
+  settings/             settings-view, payment-methods, payday-picker, credit-card-mode-picker, delete-account-dialog
   theme/theme-toggle    Light / Dark / System
 hooks/                  use-auth (useAuth, useSession), use-month, use-live-list (behind every list),
                         use-categories, use-month-entries, use-bills, use-goals, use-plan,
-                        use-entry-actions, use-amounts, use-add-salary, use-savings-setup,
-                        use-google-sign-in
+                        use-entry-actions, use-csv-download, use-amounts, use-add-salary, use-savings-setup,
+                        use-keyboard-fit, use-google-sign-in
 lib/
   money.ts / dates.ts   (+ .test.ts) all money and date logic
   calc.ts               (+ .test.ts) month totals, limits and chart numbers
@@ -231,6 +257,12 @@ lib/
   payday.ts             (+ .test.ts) which month a salary counts in
   period.ts             (+ .test.ts) History periods: quarters, financial year, picked dates, the one before
   goals.ts              (+ .test.ts) savings goals: what is in and what each month needs
+  trends.ts             (+ .test.ts) month by month, changes by category, daily average and weekday
+  csv.ts                (+ .test.ts) CSV text to rows and back
+  csv-entries.ts        (+ .test.ts) rows to checked entries and back, columns, duplicates
+  payment-methods.ts    (+ .test.ts) add and rename, with ids that never change
+  keyboard-fit.ts       (+ .test.ts) what a phone's keyboard covers
+  download.ts, return-focus.ts
   private-amounts.ts    whether amounts are hidden on this device
   category-order.ts     (+ .test.ts) reordering categories
   entries.ts            (+ .test.ts) merge, sort, filter and group expenses + income
@@ -242,13 +274,16 @@ lib/
   auth.ts               sign-in/up/out, Google, reset, re-auth, delete account, friendly errors
   report-write.ts       toasts for writes that fail later
   theme.ts, last-payment-method.ts, utils.ts
-  firestore/            refs, converters, profile, expenses, incomes, categories, budgets, bills, goals
+  firestore/            refs, converters, profile, expenses, incomes, entries (many at once), categories,
+                        budgets, bills, goals
                         (writers live here)
   mock/                 sample data (see section 9)
+tests/                  firestore-rules.spec.ts (needs the emulator: `npm run test:rules`)
 types/index.ts          types inferred from the zod schemas
 firestore.rules, firestore.indexes.json, firebase.json (emulators: auth 9099, firestore 8080)
 public/brand/           bachat-logo.svg, bachat-logo.png (1024px)
-docs/                   SPEC.md, PROJECT_CONTEXT.md (this file), screenshots/ (for the README)
+docs/                   SPEC.md, PROJECT_CONTEXT.md (this file), screenshots/ (for the README),
+                        sample-bank-statement.csv (made up, to try the import with)
 ```
 
 ### Auth and routing
@@ -364,12 +399,13 @@ persistentMultipleTabManager() })` (falls back to `getFirestore` if already init
   - Consequence: "Undo delete" re-creates the doc with a **new** `createdAt`, which is fine.
 - Categories: delete is allowed by the rules, but the **app** must archive (not delete) a
   category that has expenses.
-- Rules are **not** automatically tested yet (Phase 4). `refs.test.ts` only checks that every collection has
-  some.
+- **Tested** by `tests/firestore-rules.spec.ts` (`npm run test:rules`): for every collection, that only the
+  owner gets in and that bad fields, amounts, dates and months are refused. A new collection needs a good
+  sample in `GOOD` there. `refs.test.ts` checks, without an emulator, that every collection has rules.
 
 ### Indexes (`firestore.indexes.json`)
 
-Empty on purpose. Every query filters on one field (`month`, `goalId` or `categoryId`), which Firestore
+Empty on purpose. Every query filters on one field (`month`, `date`, `goalId` or `categoryId`), which Firestore
 indexes by itself, and sorting happens on the device. Add one only when a query filters on two fields:
 the browser console then shows a link with the exact index.
 
@@ -409,9 +445,41 @@ setMonth, previous, next, goToCurrent }`.
 - The last payment method is remembered per user in localStorage.
 - An expense with an unknown category counts as lifestyle, so totals always add up.
 
+### Trends (Phase 4)
+
+- `components/charts/trends.tsx` sits under the month's charts. `lib/trends.ts` has the maths.
+- Months go by an entry's `month`, end at the month on screen, and start at the first one that was used.
+- "Compared with" counts a running month against the same days of the one before, and leaves out changes
+  under ₹100 and savings.
+- The biggest spending day leaves out bills and savings (rent would always win) and needs four weeks.
+- Chart colours: income is a grey (`--chart-income`), spent is ink, saved is the blue. They were checked for
+  colour blindness and contrast in both themes; the table under the chart has every number.
+
+### CSV (Phase 4)
+
+- **Download:** History downloads what is listed (period, search and filters); Settings downloads everything.
+  Columns: Date, Type, Category, Amount, Paid with, Note, Month, Goal. `Month` keeps a month-end salary in
+  its month. Text that a spreadsheet would run as a formula gets a `'` in front, removed again on import.
+- **Import** (`/settings/import`): our own files, bank statements and other apps.
+  - `readTable` finds the header row (statements start with account details) and guesses the columns;
+    every guess can be changed.
+  - Days come first in dates, unless the file only makes sense the American way. Direction comes from a type
+    column, separate money in and out columns, Cr/Dr, or a minus.
+  - Categories we don't know are listed once each, to pick where they go. Rows that can't be read are shown
+    with the reason and left out. Every entry passes `importedEntrySchema`.
+  - **Nothing is added twice:** entries with the same kind, day, amount and note are skipped, unless they tick
+    "Add them anyway". So a failed import can simply be tried again.
+  - Saved in parts of 250 (`addEntries`), then Undo takes them all back. At most 5,000 rows, and it needs a
+    connection.
+- `readAllEntries` asks the server once, because this device may not have older months.
+- **Payment methods** can be added and renamed, not removed: entries keep the id. New ids are `custom-1`,
+  `custom-2`…; `credit-card` keeps its meaning whatever it's called.
+
 ### Forms
 
 - `useForm({ resolver: zodResolver(schema), defaultValues })`.
+- **Commas while typing** (1,00,000) come from `PrivateInput`, which every amount field uses, through
+  `groupWhileTyping` in `lib/money.ts`. Fill a field with `paiseToInput`; files use `paiseToPlain`, without commas.
 - Amount fields are strings that the schema **transforms to paise** (`amountInputSchema`,
   `optionalAmountInputSchema`, where empty or 0 → `null`).
 - Errors are shown inline under the field (`FieldError` from `components/ui/field.tsx`).
@@ -457,7 +525,8 @@ changes. **This section overrides the visual design part of SPEC.md and the olde
   - Buttons are `rounded-lg`, sizes h-10 / h-9 / h-12.
   - Inputs are h-11 (h-10 from `md`), on the card colour, with a red border when invalid.
   - Cards are `rounded-2xl` with a soft `shadow-card`; dialogs `rounded-2xl`; popovers and menus `rounded-xl`.
-  - Bottom sheets have safe-area padding.
+  - Bottom sheets have safe-area padding. On phones the Add form has its title on the left (all its text
+    starts 4px in, level with the "Spent" button), a small round, outlined ✕ (32px, with a 44px touch area) and no pull bar.
   - Close buttons show focus rings on keyboard focus only (`focus-visible`).
 - **Accessibility so far:**
   - Skip link; labels on every input; visible focus rings.
@@ -483,9 +552,10 @@ changes. **This section overrides the visual design part of SPEC.md and the olde
 3. **Home** (`/dashboard`): amounts start hidden, and an eye shows them everywhere (also in the account menu), money left and how much that is per day, "I spent / I saved / I received", bills
    due, two tips ("For you"), the five targets and the three latest entries.
 4. **Quick Add** ("+" or the **N** key): amount, date, category or source, payment method, note. "Save &
-   add another", and Undo.
+   add another", and Undo. Commas appear while typing. On a phone it opens without the keyboard, stays still while
+   typing, and only the ✕ closes it; a tap outside puts the keyboard away.
 5. **History** (`/transactions`): totals, daily chart, search, filters, entries by day. Edit, delete, Undo.
-   Pills switch from one month to the last 3, 6 or 9 months, a quarter, the financial year or picked dates.
+   "Download" saves what is listed as CSV. Pills switch from one month to the last 3, 6 or 9 months, a quarter, the financial year or picked dates.
    - They follow the month on screen. Quarters are of the **financial year**: Q1 is April to June.
    - Each is compared with the same length of time before it, and while it's still running only up to the
      same day.
@@ -498,9 +568,11 @@ changes. **This section overrides the visual design part of SPEC.md and the olde
 8. **Bills** (`/bills`): monthly checklist with an optional bill day, "Due in <next month>", "Mark as paid"
    (opens Quick Add filled in), pause, delete.
 9. **Charts** (`/insights`): where the money went (ring or flow), spending so far against last month, and
-   the biggest spends. Phase 4 adds trends here.
-10. **Settings:** theme, monthly salary, payday, credit card mode, name, sign out (clears device data),
-    delete account, app version.
+   the biggest spends. Below: received, spent and saved over 6 or 12 months (chart and table), what changed
+   since last month by category, average spending a day and the biggest spending day of the week.
+10. **Settings:** theme, first day of the week, monthly salary, payday, credit card mode, ways to pay (add,
+    rename), download everything, name, sign out (clears device data), delete account, app version.
+11. **Add from a file** (`/settings/import`): a CSV from Bachat, a bank or another app, checked before saving.
 
 Everywhere: a month switcher kept in the URL, light / dark / system theme saved to the account, and a
 sidebar or bottom tabs depending on the screen.
@@ -537,52 +609,32 @@ The owner found the first Phase 3 version confusing, and wants it usable by some
 
 ## 8. Remaining work
 
-Only Phase 4 is left. Don't start it without the owner's go-ahead. Formulas and screen details are in
-SPEC.md; below is what to build, mapped onto the code that exists.
+All four phases are built, and in review by the owner.
 
-### Phase 4: Insights, CSV, Settings, polish, accessibility, rules tests
+### For the owner to decide
 
-- **Insights:**
-  - Last 6/12 months via `where("month", ">=", start)`.
-  - Bar chart of Income vs Spent vs Saved (one axis); monthly history table (also serves as the
-    chart's table view).
-  - "Compared to last month" by category, in plain language.
-  - Average daily spend; highest-spend day of the week (`dayOfWeek`).
-  - The spec's 50/30/20 card: the five targets already do this job, so ask the owner before building it
-    (`check503020` in `calc.ts` is ready).
-- **CSV:**
-  - Export the month or everything (client-side Blob).
-  - Import with column mapping + preview, validated with zod, written in batches with server
-    timestamps.
-- **Settings:**
-  - Payment methods add/rename (max 20; keep ids stable; never remove `credit-card`).
-  - "Week starts on" control.
-- **Polish and accessibility pass:**
-  - Keyboard flow everywhere; focus management in drawers.
-  - `aria-live` toasts; reduced motion; contrast re-check.
-  - 360px and desktop, both themes.
-- **Security rules tests** with the emulator + `@firebase/rules-unit-testing` (Java 25+ with current
-  firebase-tools):
-  - another user can't read or write my data;
-  - bad amounts, dates and keys are rejected.
-- **README:** rewritten on 23 Dec 2026. Update its feature list, roadmap and screenshots
-  (`docs/screenshots/`, taken in mock mode, light and dark) when Phase 4 is done.
+- **The other forms on phones** (bills, goals, categories, targets, ways to pay). They still open in the old drawer,
+  so a swipe closes them and they may jump for the keyboard. The fix is `steady` on each `<FormDrawer>`, with
+  `data-drawer-fields` on its scrolling part.
+- **The spec's 50/30/20 card.** Not built, because the five targets already do this job. `check503020` in
+  `calc.ts` is ready if it's wanted; otherwise delete it and its tests.
+- **AI advice.** It needs a paid API key and would send money data to a server, so it isn't planned.
+- **Rules tests on GitHub.** `npm run test:rules` could run there on every push, without Java on the laptop.
 
-### Small open items
+### Known limits
 
-- **Idea the owner hasn't decided on:** AI advice (needs a paid API key and would send money data to a server).
-- **Kept for Phase 4 though unused today:** `check503020` (the 50/30/20 card, if the owner wants it) and
-  `lastNMonths` (trends).
-- **Known limits:** working days skip weekends, not bank holidays. A bill still unpaid when the month ends
-  isn't reminded about on Home in the next month.
+- Working days skip weekends, not bank holidays.
+- A bill still unpaid when the month ends isn't reminded about on Home in the next month.
+- CSV has entries only: budgets, bills and goals aren't in the file. An import can't create categories or goals.
 - Optional: a project `.npmrc` with `registry=https://registry.npmjs.org/`.
 
 ---
 
 ## 9. How things were verified (repeat this per phase)
 
-- `npm test`: 240 unit tests for money, dates, calculations, bills, plan, payday, periods, goals, entries,
-  categories, the shared live lists and the sample data.
+- `npm test`: 301 unit tests for money, dates, calculations, bills, plan, payday, periods, trends, goals,
+  entries, CSV, payment methods, the phone keyboard, categories, the shared live lists and the sample data.
+- `npm run test:rules`: 35 tests of the security rules, when `firestore.rules` or a writer changes.
 - `npm run typecheck`, `npm run lint`, `npm run format:check`, `npm run build`.
 - **Visual check:**
   - `playwright-core` driving the installed Chrome (`chromium.launch({ channel: "chrome" })`), so
@@ -592,15 +644,23 @@ SPEC.md; below is what to build, mapped onto the code that exists.
   - Any console error is a failure, and so is content wider than its card (`tiles` hides overflow).
   - Signed-in screens are checked in **mock data mode**: build with `NEXT_PUBLIC_MOCK_DATA=true` and
     `next start` on a spare port.
+- **Accessibility:** `axe-core` on every page, the Add form and Goals, in both themes and sizes. The one finding left is
+  the initials in the account button, which has a proper name. Focus was checked with the keyboard: after a drawer or
+  dialog closes it goes back to what opened it. Pop-ups are announced, and reduced motion is respected.
+- **Phone keyboard:** desktop Chrome has none, so `window.visualViewport` was replaced by a fake that shrinks when a
+  field gets focus and moves the page like an iPhone. Checked at 402×874 and 360×640: title, field and Save stay
+  in view, nothing jumps, and swipes and taps outside don't close the form. This isn't a real iPhone.
 - **Mock data mode** (`lib/mock/`): `NEXT_PUBLIC_MOCK_DATA=true` skips sign-in and fills two years of
   sample data.
   - It runs on a made-up Firebase project held in memory with the network off, so real data can't be
     read or changed, and changes vanish on reload.
   - The sample person takes home ₹1,00,000 on the last working day, logs only card bills, and has two
-    cards: Blue (comes on the 5th, due on the 25th) and Gold (comes on the 15th, due on the 5th).
+    cards: Blue (comes on the 5th, due on the 25th) and Gold (comes on the 15th, due on the 5th). They added
+    their own way to pay, "Meal card".
+  - `docs/sample-bank-statement.csv` is a made-up statement for "Add from a file". A test checks that it reads.
   - `lib/mock/data.ts` builds the data relative to today; a new collection or screen should add to it.
   - Offline writes never resolve, so any writer the UI **awaits** must go through `saved()`.
 - **Accounts** were checked on 23 Dec 2026 against the local Auth and Firestore emulators
   (`NEXT_PUBLIC_FIREBASE_USE_EMULATORS=true`): sign-up, two people one after the other in the same tab,
   signing out from another tab, and deleting an account. Repeat this when sign-in or `live-store.ts` changes.
-- **Real-Firebase checks** are manual for now (Google sign-in). Rules tests come in Phase 4.
+- **Real-Firebase checks** are manual (Google sign-in).

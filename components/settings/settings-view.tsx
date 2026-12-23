@@ -1,7 +1,8 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2, LogOut, Monitor, Moon, Sun } from "lucide-react";
+import { Download, FileUp, Loader2, LogOut, Monitor, Moon, Sun } from "lucide-react";
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -12,6 +13,7 @@ import { UserAvatar, useSignOut } from "@/components/layout/user-menu";
 import { CreditCardModePicker } from "@/components/settings/credit-card-mode-picker";
 import { DeleteAccountDialog } from "@/components/settings/delete-account-dialog";
 import { PaydayPicker } from "@/components/settings/payday-picker";
+import { PaymentMethods } from "@/components/settings/payment-methods";
 import { useThemePreference } from "@/components/theme/theme-toggle";
 import { Button } from "@/components/ui/button";
 import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
@@ -20,6 +22,7 @@ import { Separator } from "@/components/ui/separator";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { useAmounts } from "@/hooks/use-amounts";
 import { useSession } from "@/hooks/use-auth";
+import { useCsvDownload } from "@/hooks/use-csv-download";
 import { changeDisplayName } from "@/lib/auth";
 import { updateSettings } from "@/lib/firestore/profile";
 import { isMockData } from "@/lib/mock/mode";
@@ -58,6 +61,10 @@ export function SettingsView() {
       <div className="tiles animate-rise grid-cols-1">
         <AppearanceSection />
         <MoneySection />
+        <Section title="Ways to pay" description="What you can pick when you add an expense.">
+          <PaymentMethods />
+        </Section>
+        <DataSection />
         <AccountSection />
       </div>
       <p className="mt-4 px-1 text-xs text-muted-foreground">Bachat v{APP_VERSION}</p>
@@ -66,7 +73,14 @@ export function SettingsView() {
 }
 
 function AppearanceSection() {
+  const { uid, profile } = useSession();
   const { current, choose } = useThemePreference();
+  const saveWeekStart = (value: string) => {
+    if (value !== "0" && value !== "1") return;
+    updateSettings(uid, { weekStartsOn: value === "1" ? 1 : 0 })
+      .then(() => toast.success("Week start saved"))
+      .catch(() => toast.error("Couldn't save. Check your connection and try again."));
+  };
   return (
     <Section title="Appearance" description="System follows your phone or computer's setting.">
       <ToggleGroup
@@ -87,6 +101,29 @@ function AppearanceSection() {
           <Monitor /> System
         </ToggleGroupItem>
       </ToggleGroup>
+      <div>
+        <p id="week-start" className="mb-2 text-sm font-medium">
+          Week starts on
+        </p>
+        <ToggleGroup
+          type="single"
+          variant="outline"
+          value={String(profile.settings.weekStartsOn)}
+          onValueChange={saveWeekStart}
+          aria-labelledby="week-start"
+          className="w-full sm:w-auto"
+        >
+          <ToggleGroupItem value="1" className="h-10 flex-1 px-4 sm:flex-none">
+            Monday
+          </ToggleGroupItem>
+          <ToggleGroupItem value="0" className="h-10 flex-1 px-4 sm:flex-none">
+            Sunday
+          </ToggleGroupItem>
+        </ToggleGroup>
+        <p className="mt-2 text-sm text-muted-foreground">
+          For calendars, and for bills due this week.
+        </p>
+      </div>
     </Section>
   );
 }
@@ -175,6 +212,29 @@ function MoneySection() {
         </p>
         <CreditCardModePicker value={profile.settings.creditCardMode} onChange={saveMode} />
       </div>
+    </Section>
+  );
+}
+
+function DataSection() {
+  const { downloadAll, reading, ready } = useCsvDownload();
+  return (
+    <Section title="Your data" description="CSV files open in Excel, Google Sheets and other apps.">
+      <div className="flex flex-col gap-3 sm:flex-row">
+        <Button variant="outline" disabled={!ready || reading} onClick={() => void downloadAll()}>
+          {reading ? <Loader2 className="animate-spin" aria-hidden /> : <Download aria-hidden />}
+          Download everything
+        </Button>
+        <Button variant="outline" asChild>
+          <Link href="/settings/import">
+            <FileUp aria-hidden /> Add from a file
+          </Link>
+        </Button>
+      </div>
+      <p className="text-sm text-muted-foreground">
+        The download has every expense, saving and income. Budgets, bills and goals stay in Bachat.
+        The file isn&apos;t locked, so keep it somewhere private.
+      </p>
     </Section>
   );
 }

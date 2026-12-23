@@ -66,7 +66,7 @@ export function DateField({
             type="button"
             variant="outline"
             className={chip(other)}
-            aria-label={other ? `Date: ${formatDate(value)}. Pick another day` : "Pick another day"}
+            aria-label={other ? `${formatDate(value)}. Pick another day` : undefined}
           >
             <CalendarDays aria-hidden />
             {other ? formatDate(value) : "Pick a day"}
