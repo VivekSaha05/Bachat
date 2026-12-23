@@ -9,7 +9,7 @@ and is still to do, then the original requirements).
 
 **Status (24 Dec 2026):** all 4 phases are built and in review by the owner; the app is live at
 <https://mybachat.vercel.app>. The newest work is Phase 4 (trends, CSV, payment methods, accessibility, rules
-tests), then the phone version of the Add form and commas while typing. Open questions are in section 8 of
+tests), then the phone version of the forms and commas while typing. Open questions are in section 8 of
 PROJECT_CONTEXT.
 
 ## Rules
@@ -43,12 +43,13 @@ PROJECT_CONTEXT.
 - **Mock data** (`NEXT_PUBLIC_MOCK_DATA=true`, `lib/mock/`) must keep working on every page: a new
   collection or screen adds sample data there.
 - **"Are you sure?"** is `<ConfirmDialog>`, and forms open in `<FormDrawer>`: both give the keyboard focus back.
-  For phones, `steady` on `<FormDrawer>` handles the keyboard and lets only the ✕ close it. So far only the Add
-  form uses it.
+  On phones,
+  `<FormDrawer>` also handles the keyboard and lets only the ✕ close it. Put the fields in `<FormDrawerBody>`, the
+  buttons in `<FormDrawerFooter>`, and don't `autoFocus` a field on touch (`useTouchKeyboard`).
 - Remove code nothing uses instead of keeping it for later.
 - **Design:** joined sheets (`tiles`, `surface`), ink and one blue, category colours in charts only, plain
-  words. No scattered cards, gradients or emoji. In the Add form on phones, all text starts level with the
-  "Spent" button. See section 6 of PROJECT_CONTEXT.
+  words. No scattered cards, gradients or emoji. In drawers on phones, all labels start 4px in from the
+  boxes (`FormDrawerBody` does it). See section 6 of PROJECT_CONTEXT.
 - **On a real phone:** the owner opens the "Network" address of `npm run dev` (`allowedDevOrigins` in `next.config.ts`).
 - **Docs:** when a feature changes, update PROJECT_CONTEXT, the status part of SPEC (never the original
   text) and the README in the same piece of work.

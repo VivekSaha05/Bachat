@@ -11,6 +11,7 @@ import { FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import { FormDrawer, FormDrawerBody, FormDrawerFooter } from "@/components/ui/form-drawer";
 import { Input } from "@/components/ui/input";
 import { useSession } from "@/hooks/use-auth";
+import { useTouchKeyboard } from "@/hooks/use-keyboard-fit";
 import { CREDIT_CARD_METHOD_ID } from "@/lib/defaults";
 import { setPaymentMethods } from "@/lib/firestore/profile";
 import {
@@ -76,6 +77,7 @@ export function PaymentMethods() {
         onOpenChange={setOpen}
         title={form.method ? "Rename" : "Add a way to pay"}
         description="A name for this way to pay"
+        short
       >
         <PaymentMethodForm
           key={form.session}
@@ -99,6 +101,7 @@ function PaymentMethodForm({
   onClose: () => void;
 }) {
   const { uid } = useSession();
+  const onTouch = useTouchKeyboard();
   const form = useForm<z.output<typeof paymentMethodFormSchema>>({
     resolver: zodResolver(paymentMethodFormSchema),
     defaultValues: { name: method?.name ?? "" },
@@ -131,7 +134,7 @@ function PaymentMethodForm({
             id="payment-method-name"
             autoComplete="off"
             maxLength={40}
-            autoFocus
+            autoFocus={!onTouch}
             placeholder="e.g. Sodexo card"
             aria-invalid={!!errors.name}
             aria-describedby={errors.name ? "payment-method-error" : "payment-method-hint"}

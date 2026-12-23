@@ -14,7 +14,8 @@ import type { QuickAddPrefill } from "@/components/quick-add/types";
 import { Amount } from "@/components/ui/amount";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { FieldError, FieldLabel } from "@/components/ui/field";
+import { FieldDescription, FieldError, FieldLabel } from "@/components/ui/field";
+import { FormDrawerBody, FormDrawerFooter } from "@/components/ui/form-drawer";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSession } from "@/hooks/use-auth";
@@ -22,7 +23,7 @@ import { useAmounts } from "@/hooks/use-amounts";
 import { useCategories } from "@/hooks/use-categories";
 import { useEntryActions, type EntryInput } from "@/hooks/use-entry-actions";
 import { useGoals } from "@/hooks/use-goals";
-import { hasTouchKeyboard } from "@/hooks/use-keyboard-fit";
+import { useTouchKeyboard } from "@/hooks/use-keyboard-fit";
 import { useExpenses } from "@/hooks/use-month-entries";
 import {
   addMonthsToKey,
@@ -122,7 +123,7 @@ export function EntryForm({
   const { uid, profile } = useSession();
   const actions = useEntryActions();
   const { hidden } = useAmounts();
-  const [onTouch] = useState(hasTouchKeyboard);
+  const onTouch = useTouchKeyboard();
   const today = todayISO();
   const thisMonth = monthKeyOf(today);
 
@@ -242,12 +243,7 @@ export function EntryForm({
   return (
     <>
       <form onSubmit={submit(false)} noValidate className="flex min-h-0 flex-1 flex-col">
-        <div
-          data-drawer-fields
-          // On phones, text starts where the "Spent" button does: beside the rounded corners of the
-          // boxes, text on their very edge looks like it sticks out.
-          className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto overscroll-contain px-4 pt-1 pb-6 sm:px-6 pointer-coarse:px-4 pointer-coarse:[&_:is(legend,p,[data-slot=field-label],[data-slot=field-error])]:pl-1"
-        >
+        <FormDrawerBody>
           {entry ? null : (
             <div
               className="grid grid-cols-3 rounded-xl bg-foreground/[0.05] p-1"
@@ -322,9 +318,7 @@ export function EntryForm({
                   </ChoiceChip>
                 ))}
               </div>
-              <p className="text-sm text-muted-foreground">
-                Pick the month you&apos;ll spend it in.
-              </p>
+              <FieldDescription>Pick the month you&apos;ll spend it in.</FieldDescription>
             </Section>
           ) : null}
 
@@ -347,10 +341,10 @@ export function EntryForm({
           ) : (
             <>
               {kind === "saving" && savingsCategories.length === 1 ? (
-                <p className="text-sm text-muted-foreground">
+                <FieldDescription>
                   SIP, FD, gold, emergency fund: anything you put away. It isn&apos;t counted as
                   spending.
-                </p>
+                </FieldDescription>
               ) : (
                 <Section title={kind === "saving" ? "Where did you save it?" : "What was it for?"}>
                   <FieldError id="entry-category-error" errors={[errors.categoryId]} />
@@ -429,9 +423,9 @@ export function EntryForm({
             />
             <FieldError id="entry-note-error" errors={[errors.note]} />
           </div>
-        </div>
+        </FormDrawerBody>
 
-        <div className="grid grid-cols-2 gap-2 border-t bg-background px-4 pt-3 pb-[calc(0.75rem+max(0px,env(safe-area-inset-bottom)-var(--kb-covered,0px)))] sm:px-6 pointer-coarse:px-4">
+        <FormDrawerFooter>
           {entry ? (
             <Button
               type="button"
@@ -464,7 +458,7 @@ export function EntryForm({
               "Save"
             )}
           </Button>
-        </div>
+        </FormDrawerFooter>
       </form>
 
       <ConfirmDialog

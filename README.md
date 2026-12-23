@@ -67,7 +67,7 @@ It uses plain words instead of finance terms, is designed for phones first, and 
 **Track**
 
 - **Quick Add:** spent, saved or received, in a few taps. Commas appear as you type, so 1,00,000 is easy to
-  tell from 10,00,000. On a phone, the form stays still while you type and only the ✕ closes it. Press
+  tell from 10,00,000. Press
   <kbd>N</kbd> on a computer.
 - **History:** search, filters, day totals and a daily chart split by type. Edit anything; undo a delete.
 - **Any stretch of time:** the last 3, 6 or 9 months, a quarter, the financial year or your own dates, compared
@@ -98,6 +98,7 @@ It uses plain words instead of finance terms, is designed for phones first, and 
 - **Private by default:** amounts are hidden behind stars when the app opens, and again after 5 minutes away.
   Tap the eye to see them.
 - **Quick:** a tab you have already opened shows up straight away.
+- On a phone, forms stay still while you type, and only the ✕ closes them, so nothing is lost by accident.
 - Works with a keyboard and a screen reader, and respects reduced motion.
 - Light, dark and system themes, from a 360px phone to a desktop.
 - Keeps working when the connection drops; changes sync when you're back online.
@@ -281,7 +282,7 @@ For the data model, design system and known gotchas, read
 - [x] **Phase 3:** targets, limits, categories, bills, month-end paydays, sample data
 - [x] **After Phase 3:** savings goals, longer periods in History, hidden amounts, Charts up front, faster tabs
 - [x] **Phase 4:** trends over 6 and 12 months, CSV import and export, custom payment methods, an accessibility pass, automated tests for the security rules
-- [x] **After Phase 4:** an Add form made for phone keyboards, commas while you type
+- [x] **After Phase 4:** forms made for phone keyboards, commas while you type
 
 ## Contributing
 

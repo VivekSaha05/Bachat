@@ -69,7 +69,10 @@ export function CategoryPicker({
         if (group.length === 0) return null;
         return (
           <div key={type} role="group" aria-label={CATEGORY_TYPE_META[type].label}>
-            <p className="mb-2 text-[13px] font-medium text-muted-foreground" aria-hidden>
+            <p
+              className="mb-2 text-[13px] font-medium text-muted-foreground pointer-coarse:pl-1"
+              aria-hidden
+            >
               {CATEGORY_TYPE_META[type].label}
             </p>
             {tiles(group)}

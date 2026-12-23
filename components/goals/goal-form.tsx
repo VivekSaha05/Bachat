@@ -116,7 +116,7 @@ export function GoalForm({
           <FieldLabel htmlFor="goal-target">How much do you need?</FieldLabel>
           <AmountInput
             id="goal-target"
-            placeholder="e.g. 50000"
+            placeholder="e.g. 50,000"
             aria-invalid={!!errors.targetAmount}
             aria-describedby={errors.targetAmount ? "goal-target-error" : undefined}
             {...form.register("targetAmount")}

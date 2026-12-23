@@ -145,7 +145,7 @@ export function BillForm({
 
         <div className="grid grid-cols-2 gap-3">
           <div className="flex min-w-0 flex-col gap-2">
-            <FieldLabel htmlFor="bill-comes">
+            <FieldLabel htmlFor="bill-comes" className="gap-1 whitespace-nowrap">
               Bill comes on <span className="font-normal text-muted-foreground">(optional)</span>
             </FieldLabel>
             <Input

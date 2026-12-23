@@ -45,9 +45,9 @@ Everything in the spec is built, except the 50/30/20 card: the five targets do t
 - Amounts are hidden behind stars when the app opens. An eye on Home shows them.
 - History for the last 3, 6 or 9 months, a quarter, the financial year or any dates, compared with the time before.
 - Savings goals: an amount by a month, how much to put in each month, and a bank that fills up.
-- On phones, Add opens without the keyboard: it covered the form. Tapping the amount brings up the keypad. On a
+- On phones, forms open without the keyboard: it covered the form. Tapping the amount brings up the keypad. On a
   computer the amount is still ready to type in.
-- On phones, the Add form stays still while typing, with Save just above the keyboard. Only the close button closes
+- On phones, every form stays still while typing, with Save just above the keyboard. Only the close button closes
   it: swiping it closed happened by accident.
 - Commas appear while typing any amount: 1,00,000.
 - Import reads bank statements too, not only our own files, and never adds the same entry twice.

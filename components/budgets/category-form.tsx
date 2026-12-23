@@ -12,6 +12,7 @@ import { FieldDescription, FieldError, FieldLabel } from "@/components/ui/field"
 import { FormDrawerBody, FormDrawerFooter } from "@/components/ui/form-drawer";
 import { Input } from "@/components/ui/input";
 import { useSession } from "@/hooks/use-auth";
+import { useTouchKeyboard } from "@/hooks/use-keyboard-fit";
 import { CATEGORY_TYPE_META, CATEGORY_TYPES } from "@/lib/category-types";
 import {
   CREDIT_CARD_BILL_CATEGORY_ID,
@@ -45,6 +46,7 @@ export function CategoryForm({
   onClose: () => void;
 }) {
   const { uid } = useSession();
+  const onTouch = useTouchKeyboard();
   const form = useForm<
     z.input<typeof categoryFormSchema>,
     unknown,
@@ -99,7 +101,7 @@ export function CategoryForm({
             autoComplete="off"
             maxLength={60}
             placeholder="e.g. Pet care"
-            autoFocus={!category}
+            autoFocus={!category && !onTouch}
             aria-invalid={!!errors.name}
             aria-describedby={errors.name ? "category-name-error" : undefined}
             {...form.register("name")}

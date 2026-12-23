@@ -5,7 +5,7 @@ assistant. Read it together with [SPEC.md](SPEC.md): the original requirements, 
 was built, changed and is still to do.
 
 _Last updated: 24 Dec 2026 · Status: **all 4 phases are built.** The app is live at <https://mybachat.vercel.app>.
-The newest work is Phase 4, and after it the phone version of the Add form and commas in amounts. The owner still
+The newest work is Phase 4, and after it the phone version of the forms and commas in amounts. The owner still
 has to try these with a real account and a real iPhone._
 
 **In this file:** 1 Set up · 2 Where things stand · 3 How we work · 4 Stack and gotchas ·
@@ -83,9 +83,9 @@ Only part of the app has been used with a real account.
 | Composite indexes (`firestore.indexes.json`) | None: queries filter on one field and sort on the device           |
 | Sign-up with email and password              | ⏳ not confirmed by the owner                                      |
 
-**After Phase 4 (24 Dec 2026), asked for by the owner:** on phones the Add form stays still when the keyboard opens
-and only its ✕ closes it ("A phone's keyboard and a bottom drawer" in section 4), and commas appear while typing any
-amount ("Forms" in section 5).
+**After Phase 4 (24 Dec 2026), asked for by the owner:** on phones every bottom drawer stays still when the keyboard
+opens and only its ✕ closes it ("A phone's keyboard and a bottom drawer" in section 4), and commas appear while typing
+any amount ("Forms" in section 5).
 
 **Phase 4 (23 Dec 2026).** What was built is in section 7; how it works is under "CSV" and "Trends" in section 5.
 
@@ -189,12 +189,14 @@ change that needs them.
 - **Dialogs opened from state have no trigger**, so Radix can't give the keyboard back when they close.
   `returnFocus` (`lib/return-focus.ts`) does it for every `FormDrawer` and `AlertDialog`.
 - **A phone's keyboard and a bottom drawer:** iPhones move the page up for the keyboard, and the drawer library
-  (vaul) lifted the drawer as well, so the Add form flew off the top. `FormDrawer` with `steady` turns vaul's
-  part off and uses `useKeyboardFit`: the drawer stays still and only its fields scroll. **Only the Add form uses
-  `steady`**; the other forms still have vaul's behaviour. On phones the Add form no longer focuses the
-  amount by itself, and **only its close button closes it**: no swipe, no pull bar, and a tap outside just puts the
-  keyboard away (people closed it by accident). On a computer nothing changed. Checked with a simulated keyboard,
-  not yet on a real iPhone.
+  (vaul) lifted the drawer as well, so forms flew off the top. `FormDrawer`, which every form uses, turns vaul's part
+  off and uses `useKeyboardFit`: the drawer stays still and only the fields in `FormDrawerBody` scroll. On phones:
+  - **Only the ✕ closes it** (or the form's own Save and Cancel): no swipe, no pull bar, and a tap outside just puts
+    the keyboard away. People closed it by accident.
+  - No field takes the focus by itself (`useTouchKeyboard`), or the keyboard would cover the form.
+  - It takes 92% of the screen, so it never changes height. `short` is for a field or two (ways to pay): the drawer
+    is only as tall as it needs, and the keyboard lifts it.
+  - On a computer nothing changed. Checked with a simulated keyboard, not yet on a real iPhone.
 - **`net::ERR_BLOCKED_BY_CLIENT` on Firestore requests** comes from an ad blocker or Brave Shields. If
   saving fails too, look for `permission-denied`: usually the rules weren't published.
 - **"This library called use() to suspend…"** in development: seen once, never reproduced. Nothing in this
@@ -525,8 +527,8 @@ changes. **This section overrides the visual design part of SPEC.md and the olde
   - Buttons are `rounded-lg`, sizes h-10 / h-9 / h-12.
   - Inputs are h-11 (h-10 from `md`), on the card colour, with a red border when invalid.
   - Cards are `rounded-2xl` with a soft `shadow-card`; dialogs `rounded-2xl`; popovers and menus `rounded-xl`.
-  - Bottom sheets have safe-area padding. On phones the Add form has its title on the left (all its text
-    starts 4px in, level with the "Spent" button), a small round, outlined ✕ (32px, with a 44px touch area) and no pull bar.
+  - Bottom sheets have safe-area padding. On phones they have their title on the left (all its text
+    starts 4px in, level with the "Spent" button in Add), a small round, outlined ✕ (32px, with a 44px touch area) and no pull bar.
   - Close buttons show focus rings on keyboard focus only (`focus-visible`).
 - **Accessibility so far:**
   - Skip link; labels on every input; visible focus rings.
@@ -553,7 +555,7 @@ changes. **This section overrides the visual design part of SPEC.md and the olde
    due, two tips ("For you"), the five targets and the three latest entries.
 4. **Quick Add** ("+" or the **N** key): amount, date, category or source, payment method, note. "Save &
    add another", and Undo. Commas appear while typing. On a phone it opens without the keyboard, stays still while
-   typing, and only the ✕ closes it; a tap outside puts the keyboard away.
+   typing, and only the ✕ closes it; a tap outside puts the keyboard away. Every other form does the same.
 5. **History** (`/transactions`): totals, daily chart, search, filters, entries by day. Edit, delete, Undo.
    "Download" saves what is listed as CSV. Pills switch from one month to the last 3, 6 or 9 months, a quarter, the financial year or picked dates.
    - They follow the month on screen. Quarters are of the **financial year**: Q1 is April to June.
@@ -613,9 +615,6 @@ All four phases are built, and in review by the owner.
 
 ### For the owner to decide
 
-- **The other forms on phones** (bills, goals, categories, targets, ways to pay). They still open in the old drawer,
-  so a swipe closes them and they may jump for the keyboard. The fix is `steady` on each `<FormDrawer>`, with
-  `data-drawer-fields` on its scrolling part.
 - **The spec's 50/30/20 card.** Not built, because the five targets already do this job. `check503020` in
   `calc.ts` is ready if it's wanted; otherwise delete it and its tests.
 - **AI advice.** It needs a paid API key and would send money data to a server, so it isn't planned.
@@ -649,7 +648,7 @@ All four phases are built, and in review by the owner.
   dialog closes it goes back to what opened it. Pop-ups are announced, and reduced motion is respected.
 - **Phone keyboard:** desktop Chrome has none, so `window.visualViewport` was replaced by a fake that shrinks when a
   field gets focus and moves the page like an iPhone. Checked at 402×874 and 360×640: title, field and Save stay
-  in view, nothing jumps, and swipes and taps outside don't close the form. This isn't a real iPhone.
+  in view, nothing jumps, and swipes and taps outside don't close the form. Every drawer was checked this way. This isn't a real iPhone.
 - **Mock data mode** (`lib/mock/`): `NEXT_PUBLIC_MOCK_DATA=true` skips sign-in and fills two years of
   sample data.
   - It runs on a made-up Firebase project held in memory with the network off, so real data can't be

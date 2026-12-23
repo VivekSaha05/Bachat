@@ -6,6 +6,9 @@ import { keyboardFit, scrollToShow, type KeyboardFit } from "@/lib/keyboard-fit"
 /** Phones and tablets: typing there brings up a keyboard that covers half the screen. */
 export const hasTouchKeyboard = () => window.matchMedia("(pointer: coarse)").matches;
 
+/** For forms in a drawer: there, no field takes the focus by itself, or the keyboard covers the form. */
+export const useTouchKeyboard = () => useState(hasTouchKeyboard)[0];
+
 const NOT_TYPED_IN = "[type=radio], [type=checkbox], [type=button], [type=submit]";
 const isTextField = (el: unknown): el is HTMLElement =>
   (el instanceof HTMLInputElement && !el.matches(NOT_TYPED_IN)) ||
@@ -23,13 +26,13 @@ let lastKeyboard: number | null = null;
  * padding), and `--kb-shifted`, how far the phone moved the page (to take off its height). Only the
  * fields scroll.
  */
-export function useKeyboardFit(enabled: boolean) {
+export function useKeyboardFit() {
   const [drawer, drawerRef] = useState<HTMLElement | null>(null);
   const isUp = useRef(false);
 
   useEffect(() => {
     const visible = window.visualViewport;
-    if (!enabled || !drawer || !visible || !hasTouchKeyboard()) return;
+    if (!drawer || !visible || !hasTouchKeyboard()) return;
     const pageY = window.scrollY;
     let waiting: number | undefined;
 
@@ -88,7 +91,7 @@ export function useKeyboardFit(enabled: boolean) {
       // iPhones can scroll the page behind the drawer while typing.
       if (window.scrollY !== pageY) window.scrollTo({ top: pageY, behavior: "instant" });
     };
-  }, [enabled, drawer]);
+  }, [drawer]);
 
   const hideKeyboard = useCallback(() => {
     if (isUp.current && document.activeElement instanceof HTMLElement)
