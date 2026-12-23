@@ -280,9 +280,9 @@ For the data model, design system and known gotchas, read
 - [x] **Phase 1:** accounts, onboarding, settings, design system
 - [x] **Phase 2:** Quick Add, History, Home
 - [x] **Phase 3:** targets, limits, categories, bills, month-end paydays, sample data
-- [x] **After Phase 3:** savings goals, longer periods in History, hidden amounts, Charts up front, faster tabs
+- [x] **Phase 3.5:** savings goals, longer periods in History, hidden amounts, Charts up front, faster tabs
 - [x] **Phase 4:** trends over 6 and 12 months, CSV import and export, custom payment methods, an accessibility pass, automated tests for the security rules
-- [x] **After Phase 4:** forms made for phone keyboards, commas while you type
+- [x] **Phase 4.5:** forms made for phone keyboards, commas while you type
 
 ## Contributing
 
