@@ -1,6 +1,13 @@
-import { collection, deleteDoc, doc, serverTimestamp, setDoc, updateDoc } from "firebase/firestore";
-import { getDb } from "@/lib/firebase";
+import {
+  deleteDoc,
+  deleteField,
+  doc,
+  serverTimestamp,
+  setDoc,
+  updateDoc,
+} from "firebase/firestore";
 import { monthKeyOf, type ISODate } from "@/lib/dates";
+import { userCollection } from "@/lib/firestore/refs";
 import type { Paise } from "@/types";
 
 export interface ExpenseInput {
@@ -9,9 +16,11 @@ export interface ExpenseInput {
   categoryId: string;
   paymentMethod: string;
   note: string;
+  /** The savings goal it goes to, if any. */
+  goalId?: string | null;
 }
 
-const expensesCol = (uid: string) => collection(getDb(), "users", uid, "expenses");
+const expensesCol = (uid: string) => userCollection(uid, "expenses");
 
 function expenseFields(input: ExpenseInput) {
   return {
@@ -36,12 +45,19 @@ export function addExpense(
   id?: string,
 ): { id: string; committed: Promise<void> } {
   const ref = id ? doc(expensesCol(uid), id) : doc(expensesCol(uid));
-  const committed = setDoc(ref, { ...expenseFields(input), createdAt: serverTimestamp() });
+  const committed = setDoc(ref, {
+    ...expenseFields(input),
+    ...(input.goalId ? { goalId: input.goalId } : {}),
+    createdAt: serverTimestamp(),
+  });
   return { id: ref.id, committed };
 }
 
 export async function updateExpense(uid: string, id: string, input: ExpenseInput): Promise<void> {
-  await updateDoc(doc(expensesCol(uid), id), expenseFields(input));
+  await updateDoc(doc(expensesCol(uid), id), {
+    ...expenseFields(input),
+    goalId: input.goalId || deleteField(),
+  });
 }
 
 export async function deleteExpense(uid: string, id: string): Promise<void> {

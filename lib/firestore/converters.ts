@@ -10,6 +10,7 @@ import type { z } from "zod";
 import {
   categoryDocSchema,
   expenseDocSchema,
+  goalDocSchema,
   incomeDocSchema,
   monthBudgetDocSchema,
   recurringBillDocSchema,
@@ -45,6 +46,7 @@ export const categoryConverter = zodConverter(categoryDocSchema);
 export const expenseConverter = zodConverter(expenseDocSchema);
 export const incomeConverter = zodConverter(incomeDocSchema);
 export const monthBudgetConverter = zodConverter(monthBudgetDocSchema);
+export const goalConverter = zodConverter(goalDocSchema);
 export const recurringBillConverter = zodConverter(recurringBillDocSchema);
 
 /** Read every valid document from a snapshot, skipping (and logging) malformed ones. */

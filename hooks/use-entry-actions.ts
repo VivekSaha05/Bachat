@@ -2,6 +2,7 @@
 
 import { useMemo } from "react";
 import { toast } from "sonner";
+import { useAmounts } from "@/hooks/use-amounts";
 import { useSession } from "@/hooks/use-auth";
 import { useMonth } from "@/hooks/use-month";
 import { formatMonthLabel, monthKeyOf } from "@/lib/dates";
@@ -13,7 +14,6 @@ import {
   type ExpenseInput,
 } from "@/lib/firestore/expenses";
 import { addIncome, deleteIncome, updateIncome, type IncomeInput } from "@/lib/firestore/incomes";
-import { formatINREntry } from "@/lib/money";
 import { reportWrite } from "@/lib/report-write";
 
 export type EntryInput = ({ kind: "expense" } & ExpenseInput) | ({ kind: "income" } & IncomeInput);
@@ -25,6 +25,7 @@ export type EntryInput = ({ kind: "expense" } & ExpenseInput) | ({ kind: "income
 export function useEntryActions() {
   const { uid } = useSession();
   const { month } = useMonth();
+  const { hidden, formatINREntry } = useAmounts();
 
   return useMemo(() => {
     const write = (input: EntryInput, id?: string) => {
@@ -52,11 +53,14 @@ export function useEntryActions() {
     return {
       add(input: EntryInput, title: string, position?: "top-center") {
         const id = write(input);
-        toast.success(`${formatINREntry(input.amount)} added · ${title}`, {
-          description: elsewhere(input),
-          position,
-          action: { label: "Undo", onClick: () => erase(input.kind, id) },
-        });
+        toast.success(
+          hidden ? `${title} added` : `${formatINREntry(input.amount)} added · ${title}`,
+          {
+            description: elsewhere(input),
+            position,
+            action: { label: "Undo", onClick: () => erase(input.kind, id) },
+          },
+        );
       },
       update(before: Entry, input: EntryInput) {
         change(before.id, input);
@@ -67,10 +71,10 @@ export function useEntryActions() {
       },
       remove(entry: Entry, title: string) {
         erase(entry.kind, entry.id);
-        toast(`${formatINREntry(entry.amount)} deleted · ${title}`, {
+        toast(hidden ? `${title} deleted` : `${formatINREntry(entry.amount)} deleted · ${title}`, {
           action: { label: "Undo", onClick: () => write(entry, entry.id) },
         });
       },
     };
-  }, [uid, month]);
+  }, [uid, month, hidden, formatINREntry]);
 }

@@ -1,6 +1,7 @@
 import { doc, serverTimestamp, writeBatch } from "firebase/firestore";
 import type { MonthKey } from "@/lib/dates";
 import { getDb } from "@/lib/firebase";
+import { userCollection } from "@/lib/firestore/refs";
 import type { Paise } from "@/types";
 
 /**
@@ -15,7 +16,7 @@ export async function setMonthBudgets(
   const db = getDb();
   const batch = writeBatch(db);
   for (const [categoryId, amount] of Object.entries(budgets)) {
-    const ref = doc(db, "users", uid, "budgets", `${month}_${categoryId}`);
+    const ref = doc(userCollection(uid, "budgets"), `${month}_${categoryId}`);
     if (amount === undefined) batch.delete(ref);
     else batch.set(ref, { month, categoryId, amount, updatedAt: serverTimestamp() });
   }

@@ -1,6 +1,76 @@
-> **Original product spec**, kept word for word as it was given at the start of the project.
-> The app was later renamed from **Paisa** to **Bachat**; everything else here still applies.
-> Current progress, decisions and the remaining work are in [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md).
+# Bachat: product spec
+
+This file has two parts: **where the project stands against the spec** (updated 23 Dec 2026), and the
+**original spec**, kept word for word as it was given at the start. Where they differ, the first part wins.
+Technical details and decisions are in [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md).
+
+## Where it stands
+
+### Build order
+
+| Phase | Scope                                                                                   | State          |
+| ----- | --------------------------------------------------------------------------------------- | -------------- |
+| 1     | Setup, theme, app shell, Firebase, sign-in, onboarding, category seeding                | ✅ Done        |
+| 2     | Quick Add, Transactions, Dashboard                                                      | ✅ Done        |
+| 3     | Budgets, category management, Bills, plus the owner's extra requests below              | ✅ Done        |
+| 4     | Insights trends, CSV, remaining settings, accessibility pass, security rules tests      | ⏳ Not started |
+
+The security rules and the README from Phase 4 are already written.
+
+### Changed from the original, at the owner's request
+
+| Original spec                                            | Now                                                                                                     |
+| -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| The name "Paisa"                                         | **Bachat**                                                                                              |
+| Menu: Dashboard, Transactions, Budgets, Insights         | Home, Charts, History, Plan (Bills and Settings keep their names, and the URLs are unchanged)           |
+| Mobile: 4 tabs with a + in the middle                    | 5 tabs, Charts second, and a + floating above the last one                                              |
+| Types: Mandatory, Needs, Lifestyle, Savings              | Shown as Bills, Daily needs, Wants, Savings                                                             |
+| Emerald or indigo accent, Inter or Geist                 | Ink on neutral greys with one blue; Manrope; joined sheets instead of separate cards                    |
+| 50/30/20 check                                           | **Five targets** (needs, wants, SIP, emergency fund, other savings), suggested by income, edited in % or ₹ |
+| One savings category                                     | Three: SIP / Investment, Emergency fund, Other savings (28 default categories in total)                 |
+| Onboarding step 2: budgets for key categories            | The suggested plan, which can be edited                                                                 |
+| Dashboard with stat cards, donut and top categories      | Home has money left, tips, targets and latest entries; the pictures moved to Charts                     |
+| "Month closed" on past months                            | The per-day line is simply left out                                                                     |
+| Quick Add: Expense or Income                             | Spent, Saved or Received                                                                                |
+| Every entry counts in the month of its date              | A **month-end salary** can count in the next month (payday setting)                                     |
+| Bills have a due day                                     | Bills can also have the **day the bill comes**, so the due date can fall in the next month              |
+| A bill is paid by an expense in its category that month  | With a bill day: any payment until the next bill comes. Two cards are told apart by the note            |
+
+### Added beyond the spec
+
+- Tips in plain language, worked out on the device.
+- Sample data mode (`NEXT_PUBLIC_MOCK_DATA`): two years of it, to see every page without an account.
+- A daily chart on History with all money out, split by type.
+- Amounts are hidden behind stars when the app opens. An eye on Home shows them.
+- History for the last 3, 6 or 9 months, a quarter, the financial year or any dates, compared with the time before.
+- Savings goals: an amount by a month, how much to put in each month, and a bank that fills up.
+- Tabs already visited open straight away: screens share their data instead of loading it again.
+
+### Still to build (Phase 4)
+
+- [ ] Income, spent and saved over the last 6 and 12 months: chart and table
+- [ ] "Compared to last month" by category, average daily spend, and the most expensive day of the week
+- [ ] CSV export (a month or everything) and import with column mapping and a preview
+- [ ] Add and rename payment methods; choose the first day of the week
+- [ ] Full keyboard and screen reader pass
+- [ ] Automated tests for the security rules
+
+### Acceptance checklist
+
+| Item                                                  | State                                                                                      |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| Sign up, add a salary and 10 expenses in 2 minutes    | Built; not timed on a real phone                                                           |
+| Numbers match the formulas, with unit tests           | ✅                                                                                         |
+| Switching months updates everything                   | ✅ (without the words "Month closed")                                                      |
+| Over-budget categories are red, in plain language     | ✅                                                                                         |
+| Dark and light both look polished                     | ✅ Checked on phone and desktop sizes                                                      |
+| Another user can never read my data                   | Checked by hand with two accounts on local emulators; **automated tests are still to come** |
+
+---
+
+## Original spec
+
+> Kept word for word. It uses the app's first name, "Paisa".
 
 # Build "Paisa" — a personal salary & expense tracker (Next.js + Firebase)
 

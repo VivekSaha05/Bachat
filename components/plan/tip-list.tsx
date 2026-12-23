@@ -2,8 +2,10 @@
 
 import { CircleCheck, Lightbulb, TriangleAlert } from "lucide-react";
 import { useQuickAdd } from "@/components/quick-add/quick-add-provider";
+import { AmountText } from "@/components/ui/amount";
 import { Button } from "@/components/ui/button";
 import { useAddSalary } from "@/hooks/use-add-salary";
+import { useAmounts } from "@/hooks/use-amounts";
 import type { Tip } from "@/lib/plan";
 import { cn } from "@/lib/utils";
 
@@ -16,6 +18,7 @@ const TONES = {
 export function TipList({ tips }: { tips: readonly Tip[] }) {
   const quickAdd = useQuickAdd();
   const addSalary = useAddSalary();
+  const { maskText } = useAmounts();
   const actions = {
     addSalary: { label: "Add salary", run: addSalary },
     addSaving: { label: "Add savings", run: () => quickAdd.open({ kind: "saving" }) },
@@ -37,8 +40,12 @@ export function TipList({ tips }: { tips: readonly Tip[] }) {
           <li key={tip.id} className="num flex gap-3">
             <Icon className={cn("mt-0.5 size-5 shrink-0", className)} aria-hidden />
             <div className="min-w-0 flex-1">
-              <h3 className="font-semibold">{tip.title}</h3>
-              <p className="mt-0.5 text-[15px] text-muted-foreground">{tip.text}</p>
+              <h3 className="font-semibold">
+                <AmountText>{maskText(tip.title)}</AmountText>
+              </h3>
+              <p className="mt-0.5 text-[15px] text-muted-foreground">
+                <AmountText>{maskText(tip.text)}</AmountText>
+              </p>
               {action ? (
                 <Button className="mt-2.5" size="sm" variant="outline" onClick={action.run}>
                   {action.label}

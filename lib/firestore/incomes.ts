@@ -1,6 +1,6 @@
-import { collection, deleteDoc, doc, serverTimestamp, setDoc, updateDoc } from "firebase/firestore";
-import { getDb } from "@/lib/firebase";
+import { deleteDoc, doc, serverTimestamp, setDoc, updateDoc } from "firebase/firestore";
 import type { ISODate, MonthKey } from "@/lib/dates";
+import { userCollection } from "@/lib/firestore/refs";
 import type { IncomeSource, Paise } from "@/types";
 
 export interface IncomeInput {
@@ -13,7 +13,7 @@ export interface IncomeInput {
   note: string;
 }
 
-const incomesCol = (uid: string) => collection(getDb(), "users", uid, "incomes");
+const incomesCol = (uid: string) => userCollection(uid, "incomes");
 
 function incomeFields(input: IncomeInput) {
   return {

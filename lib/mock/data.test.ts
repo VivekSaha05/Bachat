@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { billsDueNextMonth, billStatuses, billsToRemind } from "@/lib/calc";
+import { billsDueNextMonth, billStatuses, billsToRemind } from "@/lib/bills";
 import { addMonthsToKey, monthKeyOf } from "@/lib/dates";
-import { DEFAULT_PAYMENT_METHODS } from "@/lib/defaults";
+import { DEFAULT_PAYMENT_METHODS, INCOME_SOURCES } from "@/lib/defaults";
+import { goalProgress } from "@/lib/goals";
 import { buildMockData, MOCK_MONTHS } from "@/lib/mock/data";
+import { inPeriod, periodFor, previousPeriod } from "@/lib/period";
 import {
   categoryDocSchema,
   expenseDocSchema,
+  goalDocSchema,
   incomeDocSchema,
   monthBudgetDocSchema,
   recurringBillDocSchema,
@@ -25,6 +28,7 @@ describe.each(["2026-12-23", "2027-01-01", "2027-02-28", "2027-03-31"])(
       check(data.incomes, (d) => incomeDocSchema.parse(d));
       check(data.budgets, (d) => monthBudgetDocSchema.parse(d));
       check(data.recurringBills, (d) => recurringBillDocSchema.parse(d));
+      check(data.goals, (d) => goalDocSchema.parse(d));
     });
 
     it("has income and spending in every month, none of it in the future", () => {
@@ -80,6 +84,32 @@ describe.each(["2026-12-23", "2027-01-01", "2027-02-28", "2027-03-31"])(
     it("has a card bill that is due next month", () => {
       const next = billsDueNextMonth(bills, paid, monthKeyOf(today), today);
       expect(next.map((s) => s.bill.name)).toEqual(["Gold card"]);
+    });
+
+    it("has a goal in every state", () => {
+      expect(paid.filter((e) => e.goalId && !data.goals[e.goalId])).toEqual([]);
+      const state = (id: string) =>
+        goalProgress(
+          goalDocSchema.parse(data.goals[id]),
+          paid.filter((e) => e.goalId === id),
+          today,
+        ).state;
+      expect(["safety-net", "goa", "phone", "bike", "home"].map(state)).toEqual([
+        "active",
+        "active",
+        "done",
+        "ended",
+        "upcoming",
+      ]);
+    });
+
+    it("has something in every month History can compare", () => {
+      for (const id of ["last3", "last6", "last9", "fy"] as const) {
+        const before = previousPeriod(periodFor(id, monthKeyOf(today), { from: today, to: today }));
+        expect(paid.some((e) => inPeriod(e, before))).toBe(true);
+      }
+      const sources = new Set(Object.values(data.incomes).map((i) => i.source));
+      expect([...INCOME_SOURCES].filter((source) => !sources.has(source))).toEqual([]);
     });
 
     it("always has a bill to remind about", () => {

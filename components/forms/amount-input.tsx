@@ -1,7 +1,7 @@
 "use client";
 
 import type { ComponentProps } from "react";
-import { Input } from "@/components/ui/input";
+import { PrivateInput } from "@/components/forms/private-input";
 import { cn } from "@/lib/utils";
 
 /**
@@ -10,9 +10,14 @@ import { cn } from "@/lib/utils";
  */
 export function AmountInput({
   variant = "default",
+  reveal = false,
   className,
   ...props
-}: Omit<ComponentProps<"input">, "type"> & { variant?: "default" | "hero" }) {
+}: Omit<ComponentProps<"input">, "type"> & {
+  variant?: "default" | "hero";
+  /** Never cover it with stars. */
+  reveal?: boolean;
+}) {
   const hero = variant === "hero";
   return (
     <div className={cn("relative flex items-center", className)}>
@@ -25,7 +30,9 @@ export function AmountInput({
       >
         ₹
       </span>
-      <Input
+      <PrivateInput
+        isPrivate={!reveal}
+        starsClassName={hero ? "left-11 text-3xl" : "left-7 text-base md:text-sm"}
         type="text"
         inputMode="decimal"
         autoComplete="off"

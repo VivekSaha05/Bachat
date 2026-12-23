@@ -18,11 +18,12 @@ import { Field, FieldDescription, FieldError, FieldLabel } from "@/components/ui
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { useAmounts } from "@/hooks/use-amounts";
 import { useSession } from "@/hooks/use-auth";
 import { changeDisplayName } from "@/lib/auth";
 import { updateSettings } from "@/lib/firestore/profile";
 import { isMockData } from "@/lib/mock/mode";
-import { formatINR, paiseToInput } from "@/lib/money";
+import { paiseToInput } from "@/lib/money";
 import type { Payday } from "@/lib/payday";
 import { accountNameSchema, optionalAmountInputSchema } from "@/lib/schemas";
 import { isThemePreference } from "@/lib/theme";
@@ -94,6 +95,7 @@ const salarySchema = z.object({ salary: optionalAmountInputSchema });
 
 function MoneySection() {
   const { uid, profile } = useSession();
+  const { hidden, formatINR } = useAmounts();
   const saved = profile.settings.monthlySalaryDefault;
   const form = useForm({
     resolver: zodResolver(salarySchema),
@@ -106,7 +108,11 @@ function MoneySection() {
       await updateSettings(uid, { monthlySalaryDefault: salary });
       form.reset({ salary: paiseToInput(salary) });
       toast.success(
-        salary ? `Default salary set to ${formatINR(salary)}` : "Default salary cleared",
+        !salary
+          ? "Default salary cleared"
+          : hidden
+            ? "Default salary saved"
+            : `Default salary set to ${formatINR(salary)}`,
       );
     } catch {
       toast.error("Couldn't save. Check your connection and try again.");

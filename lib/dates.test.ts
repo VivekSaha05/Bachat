@@ -21,6 +21,9 @@ import {
   todayISO,
   weekRange,
   yesterdayISO,
+  daysBetween,
+  daysInRange,
+  monthsInRange,
 } from "./dates";
 
 describe("todayISO (Asia/Kolkata)", () => {
@@ -167,5 +170,27 @@ describe("dueLabel", () => {
     ["2026-12-05", "Was due on 5 Dec"],
   ])("%s → %s", (due, expected) => {
     expect(dueLabel(due, "2026-12-23")).toBe(expected);
+  });
+});
+
+describe("ranges", () => {
+  it("lists months across a year, both ends included", () => {
+    expect(monthsInRange("2026-11", "2027-02")).toEqual([
+      "2026-11",
+      "2026-12",
+      "2027-01",
+      "2027-02",
+    ]);
+    expect(monthsInRange("2026-11", "2026-11")).toEqual(["2026-11"]);
+    expect(monthsInRange("2026-12", "2026-11")).toEqual([]);
+  });
+  it("counts and lists days", () => {
+    expect(daysBetween("2027-02-27", "2027-03-01")).toBe(2);
+    expect(daysInRange("2027-02-27", "2027-03-01")).toEqual([
+      "2027-02-27",
+      "2027-02-28",
+      "2027-03-01",
+    ]);
+    expect(daysInRange("2027-03-01", "2027-02-27")).toEqual([]);
   });
 });

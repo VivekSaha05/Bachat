@@ -1,5 +1,4 @@
 import {
-  collection,
   deleteDoc,
   doc,
   getDocsFromCache,
@@ -22,6 +21,7 @@ import {
   SAVINGS_CATEGORY_ID,
 } from "@/lib/defaults";
 import { getDb } from "@/lib/firebase";
+import { userCollection } from "@/lib/firestore/refs";
 import { isMockData, saved } from "@/lib/mock/mode";
 import type { CategoryIconName } from "@/lib/icons";
 import type { Paise } from "@/types";
@@ -33,7 +33,7 @@ export async function setCategoryBudgets(uid: string, budgets: Record<string, Pa
   const db = getDb();
   const batch = writeBatch(db);
   for (const [categoryId, monthlyBudget] of entries) {
-    batch.update(doc(db, "users", uid, "categories", categoryId), {
+    batch.update(doc(userCollection(uid, "categories"), categoryId), {
       monthlyBudget,
       updatedAt: serverTimestamp(),
     });
@@ -48,7 +48,7 @@ export interface CategoryInput {
   monthlyBudget: Paise | null;
 }
 
-const categoryDoc = (uid: string, id: string) => doc(getDb(), "users", uid, "categories", id);
+const categoryDoc = (uid: string, id: string) => doc(userCollection(uid, "categories"), id);
 
 /** Colour always follows the type. */
 const categoryFields = (input: CategoryInput) => ({
@@ -61,7 +61,7 @@ const categoryFields = (input: CategoryInput) => ({
 });
 
 export async function addCategory(uid: string, input: CategoryInput, order: number): Promise<void> {
-  await setDoc(doc(collection(getDb(), "users", uid, "categories")), {
+  await setDoc(doc(userCollection(uid, "categories")), {
     ...categoryFields(input),
     order,
     archived: false,
@@ -95,7 +95,7 @@ export async function setCategoryOrder(uid: string, orders: Record<string, numbe
  * device may not have older months. Returns false (and deletes nothing) if it has expenses.
  */
 export async function deleteUnusedCategory(uid: string, id: string): Promise<boolean> {
-  const expenses = collection(getDb(), "users", uid, "expenses");
+  const expenses = userCollection(uid, "expenses");
   const inCategory = query(expenses, where("categoryId", "==", id), limit(1));
   const used = await (isMockData ? getDocsFromCache(inCategory) : getDocsFromServer(inCategory));
   if (!used.empty) return false;

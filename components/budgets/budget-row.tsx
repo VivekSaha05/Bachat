@@ -7,10 +7,12 @@ import { useForm } from "react-hook-form";
 import { CategoryIcon } from "@/components/categories/category-icon";
 import { StatusPill } from "@/components/dashboard/status-pill";
 import { AmountInput } from "@/components/forms/amount-input";
+import { Amount, AmountText } from "@/components/ui/amount";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
+import { useAmounts } from "@/hooks/use-amounts";
 import type { BudgetStatus, CategorySummary } from "@/lib/calc";
-import { formatINR, formatINREntry, paiseToInput } from "@/lib/money";
+import { paiseToInput } from "@/lib/money";
 import { budgetFormSchema } from "@/lib/schemas";
 import { cn } from "@/lib/utils";
 import type { Paise } from "@/types";
@@ -24,8 +26,11 @@ const FILL: Record<BudgetStatus, string> = {
   belowGoal: "bg-warning-fill",
 };
 
-function remainingText({ status, remaining }: CategorySummary): string {
-  const amount = formatINREntry(Math.abs(remaining ?? 0));
+function remainingText(
+  { status, remaining }: CategorySummary,
+  format: (paise: Paise) => string,
+): string {
+  const amount = format(Math.abs(remaining ?? 0));
   switch (status) {
     case "none":
       return "No limit set";
@@ -47,6 +52,7 @@ export function BudgetRow({
   summary: CategorySummary;
   onSave: (amount: Paise | null) => void;
 }) {
+  const { formatINR, formatINREntry } = useAmounts();
   const [editing, setEditing] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const { category, spent, budget, usedPct, status } = summary;
@@ -88,10 +94,12 @@ export function BudgetRow({
             ) : null}
             <div className="num mt-1 flex flex-wrap items-center justify-between gap-x-3 text-sm">
               <span className={cn("text-muted-foreground", status === "over" && "text-danger")}>
-                {remainingText(summary)}
+                <AmountText>{remainingText(summary, formatINREntry)}</AmountText>
               </span>
               <span className="flex items-center text-muted-foreground">
-                <span className="font-semibold text-foreground">{formatINR(spent)}</span>
+                <span className="font-semibold text-foreground">
+                  <Amount value={spent} />
+                </span>
                 <span className="mx-1">/</span>
                 <button
                   ref={trigger}
@@ -104,7 +112,7 @@ export function BudgetRow({
                   }
                   className="-mr-2 flex min-h-11 items-center gap-1.5 rounded-lg px-2 font-semibold text-link transition-colors duration-150 outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 md:min-h-9"
                 >
-                  {budget === null ? `Set ${word}` : formatINR(budget)}
+                  {budget === null ? `Set ${word}` : <Amount value={budget} />}
                   <Pencil className="size-3.5" aria-hidden />
                 </button>
               </span>

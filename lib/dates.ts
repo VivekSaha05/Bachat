@@ -4,7 +4,15 @@
  * viewer's timezone. Only `todayISO()` looks at the clock; everything else is pure
  * calendar arithmetic on those strings.
  */
-import { addDays, addMonths, format, getDaysInMonth, isValid, parse } from "date-fns";
+import {
+  addDays,
+  addMonths,
+  differenceInCalendarDays,
+  format,
+  getDaysInMonth,
+  isValid,
+  parse,
+} from "date-fns";
 
 export const APP_TIME_ZONE = "Asia/Kolkata";
 
@@ -159,6 +167,25 @@ export function dayLabel(date: ISODate, today: ISODate): string {
 /** The `count` months ending at (and including) `end`, oldest first. */
 export function lastNMonths(end: MonthKey, count: number): MonthKey[] {
   return Array.from({ length: count }, (_, i) => addMonthsToKey(end, i - (count - 1)));
+}
+
+/** Every month from `first` to `last`, both included. Empty when `last` comes first. */
+export function monthsInRange(first: MonthKey, last: MonthKey): MonthKey[] {
+  const months: MonthKey[] = [];
+  for (let month = first; month <= last; month = addMonthsToKey(month, 1)) months.push(month);
+  return months;
+}
+
+/** Every day from `from` to `to`, both included. */
+export function daysInRange(from: ISODate, to: ISODate): ISODate[] {
+  return Array.from({ length: Math.max(0, daysBetween(from, to) + 1) }, (_, i) =>
+    addDaysToISO(from, i),
+  );
+}
+
+/** Whole days from one date to another: the 1st to the 3rd is 2. */
+export function daysBetween(from: ISODate, to: ISODate): number {
+  return differenceInCalendarDays(isoToDate(to), isoToDate(from));
 }
 
 /** 0 = Sunday … 6 = Saturday, for a stored date (no timezone involved). */

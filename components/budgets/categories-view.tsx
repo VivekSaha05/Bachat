@@ -9,17 +9,8 @@ import { SortableCategories } from "@/components/budgets/sortable-categories";
 import { CategoryIcon } from "@/components/categories/category-icon";
 import { MonthError } from "@/components/entries/month-states";
 import { PageHeader } from "@/components/layout/page-header";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FormDrawer } from "@/components/ui/form-drawer";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSession } from "@/hooks/use-auth";
@@ -193,28 +184,17 @@ export function CategoriesView() {
         />
       </FormDrawer>
 
-      <AlertDialog open={!!deleting} onOpenChange={(open) => !open && setDeleting(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete {deleting?.name}?</AlertDialogTitle>
-            <AlertDialogDescription>
-              This only works if you&apos;ve never used it. Categories with expenses can be archived
-              instead.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Keep it</AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              onClick={() => {
-                if (deleting) void remove(deleting);
-              }}
-            >
-              Delete
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={!!deleting}
+        onClose={() => setDeleting(null)}
+        title={<>Delete {deleting?.name}?</>}
+        onConfirm={() => {
+          if (deleting) void remove(deleting);
+        }}
+      >
+        This only works if you&apos;ve never used it. Categories with expenses can be archived
+        instead.
+      </ConfirmDialog>
     </>
   );
 }

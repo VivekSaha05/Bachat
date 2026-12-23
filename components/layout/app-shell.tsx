@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { BottomNav } from "@/components/layout/bottom-nav";
+import { AddButton, BottomNav } from "@/components/layout/bottom-nav";
 import { MockDataBar } from "@/components/layout/mock-data-bar";
 import { Sidebar } from "@/components/layout/sidebar";
 import { TopBar } from "@/components/layout/top-bar";
@@ -24,12 +24,13 @@ export function AppShell({ children }: { children: ReactNode }) {
           <main
             id="main"
             tabIndex={-1}
-            className="mx-auto w-full max-w-6xl flex-1 px-4 pt-5 pb-[calc(6.5rem+env(safe-area-inset-bottom))] outline-none sm:px-6 md:px-8 md:pt-4 md:pb-14"
+            className="mx-auto w-full max-w-6xl flex-1 px-4 pt-5 pb-[calc(10rem+env(safe-area-inset-bottom))] outline-none sm:px-6 md:px-8 md:pt-4 md:pb-14"
           >
             {children}
           </main>
         </div>
       </div>
+      <AddButton className="md:hidden" />
       <BottomNav className="md:hidden" />
     </QuickAddProvider>
   );

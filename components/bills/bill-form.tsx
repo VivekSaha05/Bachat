@@ -17,7 +17,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useSession } from "@/hooks/use-auth";
-import { nextBillCycle } from "@/lib/calc";
+import { nextBillCycle } from "@/lib/bills";
 import { formatDayMonth, todayISO } from "@/lib/dates";
 import { addBill, updateBill } from "@/lib/firestore/bills";
 import { paiseToInput } from "@/lib/money";

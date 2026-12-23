@@ -1,61 +1,48 @@
 "use client";
 
-import { onSnapshot, query, where, type CollectionReference } from "firebase/firestore";
-import { useEffect, useMemo, useState } from "react";
-import { toast } from "sonner";
-import { useSession } from "@/hooks/use-auth";
+import { query, where, type CollectionReference } from "firebase/firestore";
+import { useMemo } from "react";
 import { useCategories } from "@/hooks/use-categories";
+import { useLiveList, type LiveSource } from "@/hooks/use-live-list";
 import { applyMonthBudgets } from "@/lib/calc";
-import { addMonthsToKey, type MonthKey } from "@/lib/dates";
+import { addMonthsToKey, monthKeyOf, type MonthKey } from "@/lib/dates";
 import { mergeEntries } from "@/lib/entries";
-import { readDocs } from "@/lib/firestore/converters";
 import { expensesRef, incomesRef, monthBudgetsRef } from "@/lib/firestore/refs";
+import type { LiveList } from "@/lib/live-store";
+import { inPeriod, type Period } from "@/lib/period";
 import type { Expense } from "@/types";
 
-interface LiveList<T> {
-  items: T[];
-  loading: boolean;
-  error: Error | null;
-}
-
-/**
- * One month of a collection, kept live. Sorting happens on the device (see mergeEntries),
- * so this only needs Firestore's automatic index on `month`.
- */
-function useMonthCollection<T>(
+/** The months from `first` to `last` of a collection, kept live; nothing at all when they are null. */
+function useMonths<T>(
+  name: string,
   refFor: (uid: string) => CollectionReference<T>,
-  month: MonthKey,
-  what: string,
+  first: MonthKey | null,
+  last: MonthKey | null,
 ): LiveList<T> {
-  const { uid } = useSession();
-  const key = `${uid}/${month}`;
-  const [state, setState] = useState<{ key: string; items: T[]; error: Error | null } | null>(null);
-
-  useEffect(
+  const source = useMemo<LiveSource<T> | null>(
     () =>
-      onSnapshot(
-        query(refFor(uid), where("month", "==", month)),
-        (snapshot) => setState({ key, items: readDocs(snapshot), error: null }),
-        (error) => {
-          toast.error(`Couldn't load your ${what}`, {
-            id: `load-${what}`,
-            description: error.message,
-          });
-          setState({ key, items: [], error });
-        },
-      ),
-    [refFor, uid, month, what, key],
+      first === null || last === null
+        ? null
+        : {
+            key: `${name}/${first}/${last}`,
+            what: name,
+            // Sorted on the device (see mergeEntries), so the automatic index on `month` is enough.
+            query: (uid) =>
+              first === last
+                ? query(refFor(uid), where("month", "==", first))
+                : query(refFor(uid), where("month", ">=", first), where("month", "<=", last)),
+          },
+    [name, refFor, first, last],
   );
-
-  // Never show the previous month's entries under the new month's name.
-  const current = state?.key === key ? state : null;
-  return useMemo(
-    () => ({ items: current?.items ?? [], loading: !current, error: current?.error ?? null }),
-    [current],
-  );
+  return useLiveList(source);
 }
 
-export const useExpenses = (month: MonthKey) => useMonthCollection(expensesRef, month, "expenses");
+export const useExpenses = (month: MonthKey) => useMonths("expenses", expensesRef, month, month);
+const useIncomes = (month: MonthKey) => useMonths("income", incomesRef, month, month);
+/** Budgets set for this month only; see applyMonthBudgets for how they are used. */
+export const useMonthBudgets = (month: MonthKey) =>
+  useMonths("budgets", monthBudgetsRef, month, month);
+
 /** Expenses that can pay a bill of this month: a card bill can be paid the month before or after. */
 export function useBillExpenses(month: MonthKey): LiveList<Expense> {
   const before = useExpenses(addMonthsToKey(month, -1));
@@ -70,10 +57,6 @@ export function useBillExpenses(month: MonthKey): LiveList<Expense> {
     [before, current, after],
   );
 }
-export const useIncomes = (month: MonthKey) => useMonthCollection(incomesRef, month, "income");
-/** Budgets set for this month only; see applyMonthBudgets for how they are used. */
-export const useMonthBudgets = (month: MonthKey) =>
-  useMonthCollection(monthBudgetsRef, month, "budgets");
 
 /** Everything a month screen needs, loaded together so totals never flash half-counted. */
 export function useMonthEntries(month: MonthKey) {
@@ -102,5 +85,29 @@ export function useMonthEntries(month: MonthKey) {
     loading: saved.loading || budgets.loading || expenses.loading || incomes.loading,
     // If only the budgets fail, the usual ones are shown (and a toast says so).
     error: saved.error ?? expenses.error ?? incomes.error,
+  };
+}
+
+/** Everything in a longer stretch of time (see lib/period.ts), or nothing when it's null. */
+export function usePeriodEntries(period: Period | null) {
+  const first = period && monthKeyOf(period.from);
+  // A salary that arrives on the last days can belong to the month after.
+  const last = period && addMonthsToKey(monthKeyOf(period.to), period.by === "date" ? 1 : 0);
+  const expenses = useMonths("expenses", expensesRef, first, last);
+  const incomes = useMonths("income", incomesRef, first, last);
+
+  const lists = useMemo(() => {
+    if (!period) return { expenses: [], incomes: [], entries: [] };
+    const inside = {
+      expenses: expenses.items.filter((e) => inPeriod(e, period)),
+      incomes: incomes.items.filter((i) => inPeriod(i, period)),
+    };
+    return { ...inside, entries: mergeEntries(inside.expenses, inside.incomes) };
+  }, [period, expenses.items, incomes.items]);
+
+  return {
+    ...lists,
+    loading: expenses.loading || incomes.loading,
+    error: expenses.error ?? incomes.error,
   };
 }

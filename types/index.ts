@@ -2,6 +2,7 @@ import type { z } from "zod";
 import type {
   categoryDocSchema,
   expenseDocSchema,
+  goalDocSchema,
   incomeDocSchema,
   monthBudgetDocSchema,
   recurringBillDocSchema,
@@ -25,4 +26,5 @@ export type Category = WithId<z.output<typeof categoryDocSchema>>;
 export type Expense = WithId<z.output<typeof expenseDocSchema>>;
 export type Income = WithId<z.output<typeof incomeDocSchema>>;
 export type MonthBudget = WithId<z.output<typeof monthBudgetDocSchema>>;
+export type Goal = WithId<z.output<typeof goalDocSchema>>;
 export type RecurringBill = WithId<z.output<typeof recurringBillDocSchema>>;

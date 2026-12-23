@@ -25,6 +25,7 @@ export function PlanStep({
         description="A common way to split a salary like yours. Keep it, or change it to fit your life."
       />
       <TargetsForm
+        reveal
         base={salary}
         saved={profile.settings.plan ?? null}
         submitLabel="Continue"

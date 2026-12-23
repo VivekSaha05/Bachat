@@ -1,7 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { formatINR, type Paise } from "@/lib/money";
+import { Amount } from "@/components/ui/amount";
+import { useAmounts } from "@/hooks/use-amounts";
+import type { Paise } from "@/lib/money";
 
 const DURATION = 700;
 
@@ -10,6 +12,7 @@ const DURATION = 700;
  * and it doesn't move when the person asked for less motion.
  */
 export function AnimatedAmount({ value }: { value: Paise }) {
+  const { hidden, formatINR } = useAmounts();
   const [shown, setShown] = useState(0);
   const from = useRef(0);
 
@@ -28,10 +31,13 @@ export function AnimatedAmount({ value }: { value: Paise }) {
     return () => cancelAnimationFrame(frame);
   }, [value]);
 
+  if (hidden) return <Amount value={value} />;
   return (
     <>
       <span aria-hidden>{formatINR(shown).replace("-", "−")}</span>
-      <span className="sr-only">{formatINR(value)}</span>
+      <span className="sr-only">
+        <Amount value={value} />
+      </span>
     </>
   );
 }

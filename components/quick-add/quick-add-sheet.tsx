@@ -1,7 +1,7 @@
 "use client";
 
 import { EntryForm } from "@/components/entries/entry-form";
-import type { QuickAddSession } from "@/components/quick-add/quick-add-provider";
+import type { QuickAddSession } from "@/components/quick-add/types";
 import { FormDrawer } from "@/components/ui/form-drawer";
 import type { Entry } from "@/lib/entries";
 

@@ -16,6 +16,7 @@ const expense = (id: string, date: string, amount: number, extra: Partial<Expens
   categoryId: "groceries",
   paymentMethod: "upi",
   note: "",
+  goalId: null,
   createdAt: null,
   updatedAt: null,
   ...extra,

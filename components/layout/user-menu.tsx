@@ -1,6 +1,6 @@
 "use client";
 
-import { LogOut, Monitor, Moon, Settings, Sun } from "lucide-react";
+import { Eye, EyeOff, LogOut, Monitor, Moon, Settings, Sun } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -17,8 +17,10 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { useThemePreference } from "@/components/theme/theme-toggle";
+import { useAmounts } from "@/hooks/use-amounts";
 import { useSession } from "@/hooks/use-auth";
 import { signOut } from "@/lib/auth";
+import { setAmountsHidden } from "@/lib/private-amounts";
 import { isMockData } from "@/lib/mock/mode";
 import { isThemePreference } from "@/lib/theme";
 import { initials } from "@/lib/utils";
@@ -43,6 +45,7 @@ export function useSignOut() {
   return async () => {
     try {
       await signOut();
+      setAmountsHidden(true);
       router.replace("/login");
     } catch {
       toast.error("Couldn't sign out. Please try again.");
@@ -53,6 +56,7 @@ export function useSignOut() {
 export function UserMenu() {
   const { user, profile } = useSession();
   const { current, choose } = useThemePreference();
+  const amounts = useAmounts();
   const handleSignOut = useSignOut();
   const name = profile.displayName || user.displayName || "Your account";
 
@@ -73,6 +77,10 @@ export function UserMenu() {
           <Link href="/settings">
             <Settings /> Settings
           </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem onSelect={amounts.toggle}>
+          {amounts.hidden ? <Eye /> : <EyeOff />}
+          {amounts.hidden ? "Show amounts" : "Hide amounts"}
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuLabel className="text-xs font-medium text-muted-foreground">

@@ -30,12 +30,6 @@ const inrCompact = new Intl.NumberFormat("en-IN", {
   maximumFractionDigits: 1,
 });
 
-const plainNumber = new Intl.NumberFormat("en-IN", { maximumFractionDigits: 2 });
-
-export function isPaise(value: unknown): value is Paise {
-  return typeof value === "number" && Number.isSafeInteger(value);
-}
-
 /** ₹1,00,000 — whole rupees, Indian digit grouping. */
 export function formatINR(paise: Paise): string {
   return inr.format(paise / 100);
@@ -56,16 +50,12 @@ export function formatINRCompact(paise: Paise): string {
   return inrCompact.format(paise / 100);
 }
 
-/** "+₹500" / "−₹500" — for differences ("₹300 more than last month"). */
-export function formatINRSigned(paise: Paise): string {
-  if (paise === 0) return formatINR(0);
-  const sign = paise > 0 ? "+" : "−";
-  return sign + formatINR(Math.abs(paise));
-}
+/** Stands in for every amount while they are hidden. Read out as it is; on screen it becomes stars. */
+export const HIDDEN_AMOUNT = "hidden amount";
 
-/** 1,00,000.5 — number with Indian grouping and no currency symbol (for inputs). */
-export function formatRupeesPlain(paise: Paise): string {
-  return plainNumber.format(paise / 100);
+/** Hide the amounts inside a sentence: "Put away ₹5,000 more" → "Put away hidden amount more". */
+export function maskAmounts(text: string): string {
+  return text.replace(/[-−+]?₹\s?\d+(,\d+)*(\.\d+)?/g, HIDDEN_AMOUNT);
 }
 
 const AMOUNT_PATTERN = /^(\d+)(?:\.(\d{0,2}))?$/;
@@ -97,10 +87,6 @@ export function rupeesToPaise(rupees: number): Paise {
   const shifted = Number(`${abs}e2`);
   const paise = Math.round(Number.isFinite(shifted) ? shifted : abs * 100);
   return rupees < 0 ? -paise : paise;
-}
-
-export function paiseToRupees(paise: Paise): number {
-  return paise / 100;
 }
 
 /** Value to pre-fill an amount input with: "150" or "150.50" (no grouping, no symbol). */

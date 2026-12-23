@@ -126,7 +126,3 @@ export const FALLBACK_ICON: CategoryIconName = "package";
 export function isCategoryIconName(value: unknown): value is CategoryIconName {
   return typeof value === "string" && Object.hasOwn(CATEGORY_ICONS, value);
 }
-
-export function getCategoryIcon(name: string): LucideIcon {
-  return isCategoryIconName(name) ? CATEGORY_ICONS[name] : CATEGORY_ICONS[FALLBACK_ICON];
-}

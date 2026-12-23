@@ -8,8 +8,9 @@ import type { z } from "zod";
 import { ChoiceChip } from "@/components/entries/choice-chip";
 import { Button } from "@/components/ui/button";
 import { FieldError } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import { formatINR, paiseToInput, type Paise } from "@/lib/money";
+import { PrivateInput } from "@/components/forms/private-input";
+import { Amount } from "@/components/ui/amount";
+import { paiseToInput, type Paise } from "@/lib/money";
 import {
   convertTargets,
   PLAN_HINTS,
@@ -66,6 +67,7 @@ export function TargetsForm({
   submitLabel,
   onSubmit,
   actions,
+  reveal = false,
 }: {
   base: Paise;
   saved: PlanTargets | null;
@@ -73,6 +75,8 @@ export function TargetsForm({
   /** null = go back to the suggested plan; undefined = nothing was changed. */
   onSubmit: (targets: PlanTargets | null | undefined) => Promise<void> | void;
   actions: ReactNode;
+  /** Show amounts even while they are hidden: they just typed this income. */
+  reveal?: boolean;
 }) {
   const suggested = suggestedTargets(base);
   const form = useForm<FormInput, unknown, z.output<typeof planFormSchema>>({
@@ -86,8 +90,12 @@ export function TargetsForm({
   const same = (a: PlanTargets, b: PlanTargets) =>
     a.unit === b.unit && PLAN_IDS.every((id) => a[id] === b[id]);
   const isSuggested = same(targets, suggested);
-  const amounts = (n: Paise) =>
-    `${formatINR(Math.abs(n))} (${Math.round((Math.abs(n) / base) * 1000) / 10}%)`;
+  const amounts = (n: Paise) => (
+    <>
+      <Amount value={Math.abs(n)} reveal={reveal} /> ({Math.round((Math.abs(n) / base) * 1000) / 10}
+      %)
+    </>
+  );
 
   const changeUnit = (unit: PlanTargets["unit"]) => {
     // Read before the form switches over, or "20" percent would be taken for 20 rupees.
@@ -153,7 +161,10 @@ export function TargetsForm({
                         ₹
                       </span>
                     ) : null}
-                    <Input
+                    <PrivateInput
+                      isPrivate={targets.unit === "rupees" && !reveal}
+                      starsClassName="right-3"
+                      placeholder="0"
                       id={`target-${id}`}
                       inputMode="decimal"
                       autoComplete="off"
@@ -179,9 +190,11 @@ export function TargetsForm({
                     id={`target-${id}-hint`}
                     className="num mt-1 text-right text-[13px] text-muted-foreground"
                   >
-                    {targets.unit === "percent"
-                      ? formatINR(amount)
-                      : `${Math.round((amount / base) * 1000) / 10}%`}
+                    {targets.unit === "percent" ? (
+                      <Amount value={amount} reveal={reveal} />
+                    ) : (
+                      `${Math.round((amount / base) * 1000) / 10}%`
+                    )}
                   </p>
                 </div>
               </div>
@@ -219,7 +232,9 @@ export function TargetsForm({
         ) : left > 0 ? (
           <p>{amounts(left)} of your income has no plan yet.</p>
         ) : (
-          <p>All of your {formatINR(base)} has a plan.</p>
+          <p>
+            All of your <Amount value={base} reveal={reveal} /> has a plan.
+          </p>
         )}
       </div>
 

@@ -1,6 +1,5 @@
 import type { User } from "firebase/auth";
 import {
-  collection,
   doc,
   getDocs,
   limit,
@@ -11,7 +10,7 @@ import {
   writeBatch,
 } from "firebase/firestore";
 import { getDb } from "@/lib/firebase";
-import { USER_SUBCOLLECTIONS, userRawRef } from "@/lib/firestore/refs";
+import { USER_COLLECTIONS, userCollection, userRawRef } from "@/lib/firestore/refs";
 import { DEFAULT_CATEGORIES, DEFAULT_PAYMENT_METHODS, defaultCategoryFields } from "@/lib/defaults";
 import { saved } from "@/lib/mock/mode";
 import { DEFAULT_SETTINGS } from "@/lib/schemas";
@@ -62,7 +61,7 @@ export async function ensureUserProfile(user: User, options: { displayName?: str
     });
 
     DEFAULT_CATEGORIES.forEach((category, index) => {
-      tx.set(doc(db, "users", user.uid, "categories", category.id), {
+      tx.set(doc(userCollection(user.uid, "categories"), category.id), {
         ...defaultCategoryFields(category, index),
         createdAt: serverTimestamp(),
       });
@@ -94,8 +93,8 @@ export async function completeOnboarding(uid: string, creditCardMode?: CreditCar
 /** Delete every document the user owns (in batches of 400), then the profile itself. */
 export async function deleteAllUserData(uid: string) {
   const db = getDb();
-  for (const name of USER_SUBCOLLECTIONS) {
-    const col = collection(db, "users", uid, name);
+  for (const name of USER_COLLECTIONS) {
+    const col = userCollection(uid, name);
     for (;;) {
       const page = await getDocs(query(col, limit(400)));
       if (page.empty) break;

@@ -6,12 +6,12 @@ import { toast } from "sonner";
 import { PlanLines, PlanPartCell } from "@/components/plan/plan-line";
 import { TargetsForm } from "@/components/plan/targets-form";
 import { TipList } from "@/components/plan/tip-list";
+import { Amount } from "@/components/ui/amount";
 import { Button } from "@/components/ui/button";
 import { FormDrawer, FormDrawerBody } from "@/components/ui/form-drawer";
 import { useAddSalary } from "@/hooks/use-add-salary";
 import { useSession } from "@/hooks/use-auth";
 import { updateSettings } from "@/lib/firestore/profile";
-import { formatINR } from "@/lib/money";
 import type { Plan, PlanTargets, Tip } from "@/lib/plan";
 import { reportWrite } from "@/lib/report-write";
 import { cn } from "@/lib/utils";
@@ -67,7 +67,9 @@ export function MyPlan({
               <h2 className="font-semibold">Your targets</h2>
               <p className="num mt-0.5 text-[15px] text-muted-foreground">
                 From {plan.fromIncome ? "the" : "your usual salary of"}{" "}
-                <span className="font-semibold text-foreground">{formatINR(plan.base)}</span>
+                <span className="font-semibold text-foreground">
+                  <Amount value={plan.base} />
+                </span>
                 {plan.fromIncome ? " you received" : ""}
               </p>
             </div>

@@ -8,17 +8,9 @@ import { CategoryIcon } from "@/components/categories/category-icon";
 import { MonthError } from "@/components/entries/month-states";
 import { PageHeader } from "@/components/layout/page-header";
 import { useQuickAdd } from "@/components/quick-add/quick-add-provider";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import { Amount } from "@/components/ui/amount";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -31,7 +23,7 @@ import { useSession } from "@/hooks/use-auth";
 import { useBills } from "@/hooks/use-bills";
 import { useMonth } from "@/hooks/use-month";
 import { useBillExpenses, useMonthEntries } from "@/hooks/use-month-entries";
-import { billPayDate, billsDueNextMonth, billStatuses, type BillStatus } from "@/lib/calc";
+import { billPayDate, billsDueNextMonth, billStatuses, type BillStatus } from "@/lib/bills";
 import {
   addMonthsToKey,
   dueLabel,
@@ -41,7 +33,7 @@ import {
   type ISODate,
 } from "@/lib/dates";
 import { addBill, deleteBill, updateBill } from "@/lib/firestore/bills";
-import { formatINR, formatINREntry, sumPaise } from "@/lib/money";
+import { sumPaise } from "@/lib/money";
 import { reportWrite } from "@/lib/report-write";
 import { cn } from "@/lib/utils";
 import type { Category, RecurringBill } from "@/types";
@@ -212,7 +204,7 @@ export function BillsView() {
                       {bill.name}
                     </span>
                     <span className="num text-sm text-muted-foreground">
-                      {formatINREntry(bill.expectedAmount)}
+                      <Amount value={bill.expectedAmount} exact />
                     </span>
                     {menu(bill)}
                   </li>
@@ -237,28 +229,17 @@ export function BillsView() {
         />
       </FormDrawer>
 
-      <AlertDialog open={!!deleting} onOpenChange={(open) => !open && setDeleting(null)}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Delete {deleting?.name}?</AlertDialogTitle>
-            <AlertDialogDescription>
-              It leaves your checklist in every month. Expenses you already added stay. To stop it
-              for a while, pause it instead.
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Keep it</AlertDialogCancel>
-            <AlertDialogAction
-              variant="destructive"
-              onClick={() => {
-                if (deleting) remove(deleting);
-              }}
-            >
-              Delete
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={!!deleting}
+        onClose={() => setDeleting(null)}
+        title={<>Delete {deleting?.name}?</>}
+        onConfirm={() => {
+          if (deleting) remove(deleting);
+        }}
+      >
+        It leaves your checklist in every month. Expenses you already added stay. To stop it for a
+        while, pause it instead.
+      </ConfirmDialog>
     </>
   );
 }
@@ -277,7 +258,7 @@ function BillsOverview({ statuses }: { statuses: BillStatus[] }) {
             {done ? "This month" : "Still to pay"}
           </h2>
           <p className="mt-0.5 text-3xl font-semibold tracking-[-0.03em]">
-            {done ? "All paid" : formatINR(left)}
+            {done ? "All paid" : <Amount value={left} />}
           </p>
         </div>
         <p className="text-[15px] text-muted-foreground">
@@ -344,7 +325,7 @@ function BillRow({
         </p>
       </div>
       <span className="num shrink-0 text-[15px] font-semibold">
-        {formatINREntry(expense?.amount ?? bill.expectedAmount)}
+        <Amount value={expense?.amount ?? bill.expectedAmount} exact />
       </span>
       {state === "paid" || notYet ? null : (
         <Button

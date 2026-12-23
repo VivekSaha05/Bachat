@@ -10,11 +10,11 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { Amount } from "@/components/ui/amount";
 import { useCategories } from "@/hooks/use-categories";
 import { useEntryActions } from "@/hooks/use-entry-actions";
 import { formatDate } from "@/lib/dates";
 import { entryTitle, type Entry } from "@/lib/entries";
-import { formatINREntry } from "@/lib/money";
 
 export function DeleteEntryDialog({
   entry,
@@ -46,7 +46,8 @@ function Body({ entry, onDeleted }: { entry: Entry; onDeleted: () => void }) {
         </AlertDialogTitle>
         <AlertDialogDescription>
           {categories.length > 0 || entry.kind === "income" ? `${title}, ` : ""}
-          {formatINREntry(entry.amount)} on {formatDate(entry.date)}. You can undo this right after.
+          <Amount value={entry.amount} exact /> on {formatDate(entry.date)}. You can undo this right
+          after.
         </AlertDialogDescription>
       </AlertDialogHeader>
       <AlertDialogFooter>

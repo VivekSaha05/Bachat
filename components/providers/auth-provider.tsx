@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { getFirebaseAuth, isFirebaseConfigured } from "@/lib/firebase";
 import { ensureUserProfile, isProfileCreationSuppressed } from "@/lib/firestore/profile";
 import { userRef } from "@/lib/firestore/refs";
+import { closeAllLists } from "@/lib/live-store";
 import { isMockData } from "@/lib/mock/mode";
 import type { UserProfile } from "@/types";
 
@@ -50,9 +51,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const unsubscribeAuth = onAuthStateChanged(getFirebaseAuth(), (user) => {
       unsubscribeProfile?.();
       unsubscribeProfile = undefined;
+      // Lists stay connected for a while; none may outlive the person they belong to.
+      closeAllLists();
 
       if (!user) {
         ensuring.current = null;
+        // "₹500 added" is nobody else's business.
+        toast.dismiss();
         setState({ status: "signedOut" });
         return;
       }

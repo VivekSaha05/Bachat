@@ -115,6 +115,8 @@ export const expenseDocSchema = z.object({
   categoryId: z.string().min(1),
   paymentMethod: z.string().min(1),
   note: z.string().catch(""),
+  /** The savings goal this money went to; see lib/goals.ts. */
+  goalId: z.string().min(1).nullable().catch(null),
   createdAt: firestoreDateSchema.catch(null),
   updatedAt: firestoreDateSchema.catch(null),
 });
@@ -145,6 +147,20 @@ export const monthBudgetDocSchema = z.object({
   month: monthKeySchema,
   categoryId: z.string().min(1),
   amount: positivePaiseSchema.nullable(),
+});
+
+/** Money to put away by the end of a month. What was put in is the expenses with its `goalId`. */
+export const goalDocSchema = z.object({
+  name: z.string().min(1),
+  targetAmount: positivePaiseSchema,
+  /** Already saved before the goal was made. */
+  startingAmount: paiseSchema.catch(0),
+  startMonth: monthKeySchema,
+  /** The last month to save in. */
+  endMonth: monthKeySchema,
+  /** The savings category new money goes to. */
+  categoryId: z.string().min(1),
+  createdAt: firestoreDateSchema.catch(null),
 });
 
 // ---------- form inputs ----------
@@ -241,6 +257,8 @@ export const entryFormSchema = z
     categoryId: z.string().nullable(),
     paymentMethod: z.string().min(1, { error: "Pick how you paid" }),
     source: incomeSourceSchema,
+    /** Only for money put away. Empty = not for a goal. */
+    goalId: z.string(),
     date: isoDateSchema,
     note: z.string().trim().max(200, { error: "Keep the note under 200 characters" }),
   })
@@ -323,6 +341,26 @@ export const billFormSchema = z.object({
     .transform(Number),
 });
 
-export const creditCardModeFormSchema = z.object({ creditCardMode: creditCardModeSchema });
+export const goalFormSchema = z
+  .object({
+    name: z
+      .string()
+      .trim()
+      .min(1, { error: "Give your goal a name" })
+      .max(60, { error: "Keep it under 60 characters" }),
+    targetAmount: amountInputSchema,
+    startingAmount: optionalAmountInputSchema.transform((v) => v ?? 0),
+    startMonth: monthKeySchema,
+    endMonth: monthKeySchema,
+    categoryId: z.string().min(1, { error: "Pick where you'll keep it" }),
+  })
+  .refine((v) => v.endMonth >= v.startMonth, {
+    error: "Pick a month after it starts",
+    path: ["endMonth"],
+  })
+  .refine((v) => v.startingAmount < v.targetAmount, {
+    error: "That's already your whole goal. Aim a bit higher",
+    path: ["startingAmount"],
+  });
 
 export const accountNameSchema = z.object({ displayName: displayNameSchema });

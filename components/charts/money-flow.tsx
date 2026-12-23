@@ -1,9 +1,10 @@
 "use client";
 
 import { useId, useState } from "react";
+import { Amount } from "@/components/ui/amount";
 import type { MonthSummary } from "@/lib/calc";
 import { CATEGORY_COLOR_CLASSES, CATEGORY_TYPE_META, CATEGORY_TYPES } from "@/lib/category-types";
-import { formatINR, formatPercent } from "@/lib/money";
+import { formatPercent } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
 /** Height of the income bar; every ribbon is drawn to this scale. */
@@ -57,11 +58,17 @@ export function MoneyFlow({ summary }: { summary: MonthSummary }) {
       <p className="num mb-3 text-sm text-muted-foreground">
         {totalIncome >= totalSpent + saved ? (
           <>
-            <span className="font-semibold text-foreground">{formatINR(totalIncome)}</span> came in
+            <span className="font-semibold text-foreground">
+              <Amount value={totalIncome} />
+            </span>{" "}
+            came in
           </>
         ) : (
           <>
-            <span className="font-semibold text-foreground">{formatINR(total)}</span> went out
+            <span className="font-semibold text-foreground">
+              <Amount value={total} />
+            </span>{" "}
+            went out
           </>
         )}
       </p>
@@ -118,7 +125,7 @@ export function MoneyFlow({ summary }: { summary: MonthSummary }) {
               <span className="min-w-0">
                 <span className="block truncate text-[13px] text-muted-foreground">{r.label}</span>
                 <span className="num block truncate text-sm font-semibold">
-                  {formatINR(r.amount)}{" "}
+                  <Amount value={r.amount} />{" "}
                   <span className="font-normal text-muted-foreground">
                     {formatPercent(r.amount / total)}
                   </span>

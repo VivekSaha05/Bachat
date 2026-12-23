@@ -10,24 +10,18 @@ import { CategoryPicker } from "@/components/entries/category-picker";
 import { ChoiceChip } from "@/components/entries/choice-chip";
 import { DateField } from "@/components/entries/date-field";
 import { AmountInput } from "@/components/forms/amount-input";
-import type { QuickAddPrefill } from "@/components/quick-add/quick-add-provider";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+import type { QuickAddPrefill } from "@/components/quick-add/types";
+import { Amount } from "@/components/ui/amount";
 import { Button } from "@/components/ui/button";
+import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useSession } from "@/hooks/use-auth";
+import { useAmounts } from "@/hooks/use-amounts";
 import { useCategories } from "@/hooks/use-categories";
 import { useEntryActions, type EntryInput } from "@/hooks/use-entry-actions";
+import { useGoals } from "@/hooks/use-goals";
 import { useExpenses } from "@/hooks/use-month-entries";
 import {
   addMonthsToKey,
@@ -45,13 +39,20 @@ import {
   type PaymentMethod,
 } from "@/lib/defaults";
 import { countCategoryUse, type Entry } from "@/lib/entries";
+import { goalProgress } from "@/lib/goals";
 import { readLastPaymentMethod, saveLastPaymentMethod } from "@/lib/last-payment-method";
-import { formatINREntry, paiseToInput, parseAmountToPaise } from "@/lib/money";
+import { paiseToInput, parseAmountToPaise } from "@/lib/money";
 import { incomeMonth, recentPayday, salaryMonths } from "@/lib/payday";
 import { entryFormSchema } from "@/lib/schemas";
 
 /** Direct focus: form.setFocus does nothing right after a reset, until fields re-register. */
 const focusAmount = () => document.getElementById("entry-amount")?.focus();
+
+const KINDS = [
+  { value: "expense", label: "Spent" },
+  { value: "saving", label: "Saved" },
+  { value: "income", label: "Received" },
+] as const;
 
 type FormInput = z.input<typeof entryFormSchema>;
 type FormOutput = z.output<typeof entryFormSchema>;
@@ -68,6 +69,7 @@ function initialValues(
     categoryId: prefill.categoryId ?? (prefill.kind === "saving" ? SAVINGS_CATEGORY_ID : ""),
     paymentMethod,
     source: "salary",
+    goalId: prefill.goalId ?? "",
     date: prefill.date ?? today,
     note: prefill.note ?? "",
   };
@@ -81,10 +83,15 @@ function initialValues(
   };
   return entry.kind === "income"
     ? { ...shared, source: entry.source }
-    : { ...shared, categoryId: entry.categoryId, paymentMethod: entry.paymentMethod };
+    : {
+        ...shared,
+        categoryId: entry.categoryId,
+        paymentMethod: entry.paymentMethod,
+        goalId: entry.goalId ?? "",
+      };
 }
 
-function toEntryInput(v: FormOutput, month: MonthKey): EntryInput {
+function toEntryInput(v: FormOutput, month: MonthKey, isSaving: boolean): EntryInput {
   const shared = { date: v.date, amount: v.amount, note: v.note };
   return v.kind === "income"
     ? { ...shared, kind: "income", source: v.source, month }
@@ -93,6 +100,8 @@ function toEntryInput(v: FormOutput, month: MonthKey): EntryInput {
         kind: "expense",
         categoryId: v.categoryId ?? "",
         paymentMethod: v.paymentMethod,
+        // Money that isn't put away can't fill a goal.
+        goalId: (isSaving && v.goalId) || null,
       };
 }
 
@@ -111,6 +120,7 @@ export function EntryForm({
 }) {
   const { uid, profile } = useSession();
   const actions = useEntryActions();
+  const { hidden } = useAmounts();
   const today = todayISO();
   const thisMonth = monthKeyOf(today);
 
@@ -142,10 +152,18 @@ export function EntryForm({
     defaultValues: startValues,
   });
   const { errors } = form.formState;
-  const [kind, date, amount, source] = useWatch({
+  const [kind, date, amount, source, categoryId] = useWatch({
     control: form.control,
-    name: ["kind", "date", "amount", "source"],
+    name: ["kind", "date", "amount", "source", "categoryId"],
   });
+  const isSavingIn = (id: string | null) => savingsCategories.some((c) => c.id === id);
+  const { goals, deposits } = useGoals();
+  /** Goals that still need money, and the one this entry is already for. */
+  const openGoals = goals.filter(
+    (goal) =>
+      goal.id === startValues.goalId ||
+      goalProgress(goal, deposits.get(goal.id) ?? [], today).state !== "done",
+  );
   const typed = parseAmountToPaise(amount);
   const { payday } = profile.settings;
   /** Set when someone says which month a salary is for; otherwise it follows their payday. */
@@ -173,6 +191,7 @@ export function EntryForm({
     const input = toEntryInput(
       values,
       incomeMonth(values.date, values.source, payday, chosenMonth),
+      isSavingIn(values.categoryId),
     );
     if (input.kind === "expense") saveLastPaymentMethod(uid, input.paymentMethod);
     if (entry) {
@@ -183,7 +202,9 @@ export function EntryForm({
     const title =
       input.kind === "income"
         ? INCOME_SOURCE_META[input.source].label
-        : (categories.find((c) => c.id === input.categoryId)?.name ?? "Expense");
+        : (goals.find((g) => g.id === input.goalId)?.name ??
+          categories.find((c) => c.id === input.categoryId)?.name ??
+          "Expense");
     // While the drawer stays open, keep the toast clear of its buttons.
     actions.add(input, title, another ? "top-center" : undefined);
     if (!another) {
@@ -226,27 +247,16 @@ export function EntryForm({
               role="group"
               aria-label="What are you adding?"
             >
-              <ChoiceChip
-                value="expense"
-                className="border-transparent bg-transparent text-muted-foreground peer-checked:border-border peer-checked:bg-card peer-checked:text-foreground peer-checked:shadow-card peer-checked:peer-hover:bg-card dark:peer-checked:border-transparent dark:peer-checked:bg-foreground/15 dark:peer-checked:peer-hover:bg-foreground/15"
-                {...form.register("kind", { onChange: (e) => onKindChange(e.target.value) })}
-              >
-                Spent
-              </ChoiceChip>
-              <ChoiceChip
-                value="saving"
-                className="border-transparent bg-transparent text-muted-foreground peer-checked:border-border peer-checked:bg-card peer-checked:text-foreground peer-checked:shadow-card peer-checked:peer-hover:bg-card dark:peer-checked:border-transparent dark:peer-checked:bg-foreground/15 dark:peer-checked:peer-hover:bg-foreground/15"
-                {...form.register("kind", { onChange: (e) => onKindChange(e.target.value) })}
-              >
-                Saved
-              </ChoiceChip>
-              <ChoiceChip
-                value="income"
-                className="border-transparent bg-transparent text-muted-foreground peer-checked:border-border peer-checked:bg-card peer-checked:text-foreground peer-checked:shadow-card peer-checked:peer-hover:bg-card dark:peer-checked:border-transparent dark:peer-checked:bg-foreground/15 dark:peer-checked:peer-hover:bg-foreground/15"
-                {...form.register("kind", { onChange: (e) => onKindChange(e.target.value) })}
-              >
-                Received
-              </ChoiceChip>
+              {KINDS.map(({ value, label }) => (
+                <ChoiceChip
+                  key={value}
+                  value={value}
+                  className="border-transparent bg-transparent text-muted-foreground peer-checked:border-border peer-checked:bg-card peer-checked:text-foreground peer-checked:shadow-card peer-checked:peer-hover:bg-card dark:peer-checked:border-transparent dark:peer-checked:bg-foreground/15 dark:peer-checked:peer-hover:bg-foreground/15"
+                  {...form.register("kind", { onChange: (e) => onKindChange(e.target.value) })}
+                >
+                  {label}
+                </ChoiceChip>
+              ))}
             </div>
           )}
 
@@ -354,6 +364,31 @@ export function EntryForm({
                   )}
                 </Section>
               )}
+              {openGoals.length > 0 && (kind === "saving" || isSavingIn(categoryId)) ? (
+                <Section title="Is it for a goal?">
+                  <div className="flex flex-wrap gap-2">
+                    <ChoiceChip value="" {...form.register("goalId")}>
+                      No goal
+                    </ChoiceChip>
+                    {openGoals.map((goal) => (
+                      <ChoiceChip
+                        key={goal.id}
+                        value={goal.id}
+                        {...form.register("goalId", {
+                          // It goes where that goal is kept, unless they change it after.
+                          onChange: () => {
+                            if (isSavingIn(goal.categoryId)) {
+                              form.setValue("categoryId", goal.categoryId);
+                            }
+                          },
+                        })}
+                      >
+                        {goal.name}
+                      </ChoiceChip>
+                    ))}
+                  </div>
+                </Section>
+              ) : null}
               <Section title="Paid with">
                 <div className="flex flex-wrap gap-2">
                   {paymentMethods.map((method) => (
@@ -411,36 +446,36 @@ export function EntryForm({
             </Button>
           )}
           <Button type="submit" size="lg" className="num min-w-0">
-            {entry ? "Save changes" : typed ? `Save ${formatINREntry(typed)}` : "Save"}
+            {entry ? (
+              "Save changes"
+            ) : typed && (!hidden || form.formState.dirtyFields.amount) ? (
+              <span>
+                Save <Amount value={typed} exact reveal />
+              </span>
+            ) : (
+              "Save"
+            )}
           </Button>
         </div>
       </form>
 
-      <AlertDialog open={!!pending} onOpenChange={(open) => !open && setPending(null)}>
-        <AlertDialogContent
-          onCloseAutoFocus={(event) => {
-            event.preventDefault();
-            focusAmount();
-          }}
-        >
-          <AlertDialogHeader>
-            <AlertDialogTitle>This may count twice</AlertDialogTitle>
-            <AlertDialogDescription>
-              You already log card purchases — this will count twice. Add anyway?
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Go back</AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => {
-                if (pending) commit(pending.values, pending.another);
-              }}
-            >
-              Add anyway
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={!!pending}
+        onClose={() => setPending(null)}
+        title="This may count twice"
+        cancelLabel="Go back"
+        confirmLabel="Add anyway"
+        destructive={false}
+        onCloseAutoFocus={(event) => {
+          event.preventDefault();
+          focusAmount();
+        }}
+        onConfirm={() => {
+          if (pending) commit(pending.values, pending.another);
+        }}
+      >
+        You already log card purchases — this will count twice. Add anyway?
+      </ConfirmDialog>
     </>
   );
 }

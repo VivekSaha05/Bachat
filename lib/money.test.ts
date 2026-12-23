@@ -4,13 +4,13 @@ import {
   formatINRCompact,
   formatINREntry,
   formatINRExact,
-  formatINRSigned,
   formatPercent,
-  isPaise,
   paiseToInput,
   parseAmountToPaise,
   rupeesToPaise,
   sumPaise,
+  HIDDEN_AMOUNT,
+  maskAmounts,
 } from "./money";
 
 // Intl uses a narrow no-break space in some locales; normalise for readable assertions.
@@ -42,12 +42,6 @@ describe("other formatters", () => {
   it("formatINRCompact uses lakh/crore style", () => {
     expect(norm(formatINRCompact(1_50_000_00))).toBe("₹1.5L");
     expect(norm(formatINRCompact(2_00_00_000_00))).toBe("₹2Cr");
-  });
-
-  it("formatINRSigned shows direction", () => {
-    expect(formatINRSigned(50000)).toBe("+₹500");
-    expect(formatINRSigned(-50000)).toBe("−₹500");
-    expect(formatINRSigned(0)).toBe("₹0");
   });
 
   it("formatPercent rounds and handles missing values", () => {
@@ -118,17 +112,31 @@ describe("conversions", () => {
     expect(sumPaise([10, 20, 30])).toBe(60);
     expect(sumPaise([])).toBe(0);
   });
-
-  it("isPaise accepts only safe integers", () => {
-    expect(isPaise(100)).toBe(true);
-    expect(isPaise(1.5)).toBe(false);
-    expect(isPaise("100")).toBe(false);
-  });
 });
 
 describe("formatINREntry", () => {
   it("shows paise only when there are some", () => {
     expect(formatINREntry(1_500_00)).toBe("₹1,500");
     expect(formatINREntry(150_50)).toBe("₹150.50");
+  });
+});
+
+describe("maskAmounts", () => {
+  it("hides every amount and nothing else", () => {
+    expect(maskAmounts("Put away ₹5,000 more this month")).toBe(
+      `Put away ${HIDDEN_AMOUNT} more this month`,
+    );
+    expect(maskAmounts("SIP ₹1,00,000, Emergency fund ₹149.50. 2 days left")).toBe(
+      `SIP ${HIDDEN_AMOUNT}, Emergency fund ${HIDDEN_AMOUNT}. 2 days left`,
+    );
+    expect(maskAmounts("Rent and EMIs take 45% of your income")).toBe(
+      "Rent and EMIs take 45% of your income",
+    );
+  });
+  it("covers what the formatters write", () => {
+    for (const paise of [0, 5, 15050, -250000, 1234567890]) {
+      expect(maskAmounts(formatINR(paise))).toBe(HIDDEN_AMOUNT);
+      expect(maskAmounts(formatINRExact(paise))).toBe(HIDDEN_AMOUNT);
+    }
   });
 });

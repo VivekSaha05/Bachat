@@ -5,11 +5,14 @@ import Link from "next/link";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 import { BudgetRow } from "@/components/budgets/budget-row";
+import { GoalsView } from "@/components/goals/goals-view";
 import { MonthError } from "@/components/entries/month-states";
 import { MyPlan } from "@/components/plan/my-plan";
 import { PageHeader } from "@/components/layout/page-header";
+import { Amount, AmountText } from "@/components/ui/amount";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useAmounts } from "@/hooks/use-amounts";
 import { useSession } from "@/hooks/use-auth";
 import { useCategories } from "@/hooks/use-categories";
 import { useHrefWithMonth, useMonth } from "@/hooks/use-month";
@@ -20,7 +23,7 @@ import { CATEGORY_TYPE_META, SPENDING_TYPES } from "@/lib/category-types";
 import { addMonthsToKey, formatMonthName } from "@/lib/dates";
 import { setMonthBudgets } from "@/lib/firestore/budgets";
 import { setCategoryBudgets } from "@/lib/firestore/categories";
-import { formatINR, formatINREntry, formatPercent, sumPaise } from "@/lib/money";
+import { formatPercent, sumPaise } from "@/lib/money";
 import { suggestedBudgets, type Plan } from "@/lib/plan";
 import { cn } from "@/lib/utils";
 import { reportWrite } from "@/lib/report-write";
@@ -29,17 +32,19 @@ import type { Paise } from "@/types";
 const VIEWS = [
   { value: "plan", label: "My plan" },
   { value: "limits", label: "Limits" },
+  { value: "goals", label: "Goals" },
 ] as const;
 
 export function BudgetsView() {
   const { uid } = useSession();
+  const { hidden, formatINR, formatINREntry } = useAmounts();
   const { month, relation } = useMonth();
   const withMonth = useHrefWithMonth();
   const lastMonth = addMonthsToKey(month, -1);
   const lastName = formatMonthName(lastMonth, "long");
 
   const { categories, loading, error, summary, plan, tips } = usePlan();
-  const [view, setView] = useState<"plan" | "limits">("plan");
+  const [view, setView] = useState<(typeof VIEWS)[number]["value"]>("plan");
   const [showAll, setShowAll] = useState(false);
   const { categories: usual } = useCategories();
   const setThisMonth = useMonthBudgets(month);
@@ -109,7 +114,7 @@ export function BudgetsView() {
       <div
         role="group"
         aria-label="What to show"
-        className="mb-4 grid grid-cols-2 rounded-xl bg-foreground/[0.05] p-1 sm:inline-grid sm:w-80"
+        className="mb-4 grid grid-cols-3 rounded-xl bg-foreground/[0.05] p-1 sm:inline-grid sm:w-96"
       >
         {VIEWS.map((v) => (
           <button
@@ -128,7 +133,9 @@ export function BudgetsView() {
           </button>
         ))}
       </div>
-      {loading ? (
+      {view === "goals" ? (
+        <GoalsView />
+      ) : loading ? (
         <BudgetsSkeleton />
       ) : error ? (
         <MonthError />
@@ -173,8 +180,10 @@ export function BudgetsView() {
                     {CATEGORY_TYPE_META[type].label}
                   </h2>
                   <p className="num text-sm text-muted-foreground">
-                    <span className="font-semibold text-foreground">{formatINR(spent)}</span>
-                    {budget > 0 ? ` of ${formatINR(budget)}` : " spent"}
+                    <span className="font-semibold text-foreground">
+                      <Amount value={spent} />
+                    </span>
+                    <AmountText>{budget > 0 ? ` of ${formatINR(budget)}` : " spent"}</AmountText>
                   </p>
                 </div>
                 <ul className="grid grid-cols-1 gap-px border-t bg-border lg:grid-cols-2 lg:[&>li:last-child:nth-child(odd)]:col-span-2">
@@ -188,7 +197,9 @@ export function BudgetsView() {
                           { [summary.category.id]: amount },
                           amount === null
                             ? `${summary.category.name}: no limit this month`
-                            : `${summary.category.name}: ${formatINREntry(amount)} for ${formatMonthName(month, "long")}`,
+                            : hidden
+                              ? `${summary.category.name}: limit saved for ${formatMonthName(month, "long")}`
+                              : `${summary.category.name}: ${formatINREntry(amount)} for ${formatMonthName(month, "long")}`,
                         )
                       }
                     />
@@ -244,20 +255,23 @@ function Overview({
         <div>
           <h2 className="text-[15px] text-muted-foreground">Used from your limits</h2>
           <p className="mt-0.5 text-3xl font-semibold tracking-[-0.03em]">
-            {formatINR(spent)}{" "}
+            <Amount value={spent} />{" "}
             <span className="text-base font-normal tracking-normal whitespace-nowrap text-muted-foreground">
-              of {formatINR(budget)}
+              of <Amount value={budget} />
             </span>
           </p>
         </div>
         <p className="text-[15px] text-muted-foreground">
           {over ? (
             <span className="font-semibold text-danger">
-              {formatINREntry(-left)} over your limits
+              <Amount value={-left} exact /> over your limits
             </span>
           ) : (
             <>
-              <span className="font-semibold text-foreground">{formatINREntry(left)}</span> left
+              <span className="font-semibold text-foreground">
+                <Amount value={left} exact />
+              </span>{" "}
+              left
             </>
           )}
           {" · "}

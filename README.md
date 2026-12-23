@@ -40,14 +40,22 @@ It uses plain words instead of finance terms, is designed for phones first, and 
 <table>
   <tr>
     <td align="center"><b>Home</b></td>
+    <td align="center"><b>Charts</b></td>
     <td align="center"><b>History</b></td>
-    <td align="center"><b>Plan</b></td>
-    <td align="center"><b>Bills</b></td>
   </tr>
   <tr>
     <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/phone-home-dark.png"><img src="docs/screenshots/phone-home-light.png" width="200" alt="Home on a phone"></picture></td>
+    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/phone-charts-dark.png"><img src="docs/screenshots/phone-charts-light.png" width="200" alt="Charts on a phone: income flowing into bills, needs, wants and savings"></picture></td>
     <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/phone-history-dark.png"><img src="docs/screenshots/phone-history-light.png" width="200" alt="History on a phone, with a chart of money out each day"></picture></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Plan</b></td>
+    <td align="center"><b>Goals</b></td>
+    <td align="center"><b>Bills</b></td>
+  </tr>
+  <tr>
     <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/phone-plan-dark.png"><img src="docs/screenshots/phone-plan-light.png" width="200" alt="Plan on a phone, with monthly targets"></picture></td>
+    <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/phone-goals-dark.png"><img src="docs/screenshots/phone-goals-light.png" width="200" alt="Savings goals on a phone, each drawn as a bank that fills up"></picture></td>
     <td><picture><source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/phone-bills-dark.png"><img src="docs/screenshots/phone-bills-light.png" width="200" alt="Bills on a phone, with paid and unpaid bills"></picture></td>
   </tr>
 </table>
@@ -60,11 +68,15 @@ It uses plain words instead of finance terms, is designed for phones first, and 
 
 - **Quick Add:** spent, saved or received, in a few taps. Press <kbd>N</kbd> on a computer.
 - **History:** search, filters, day totals and a daily chart split by type. Edit anything; undo a delete.
-- **Charts:** where your money went, and how this month compares with the last one.
+- **Any stretch of time:** the last 3, 6 or 9 months, a quarter, the financial year or your own dates, compared
+  with the time before.
+- **Charts:** where your money went as a ring or a flow, how this month compares with the last one, and your
+  biggest spends.
 
 **Plan**
 
 - **Five targets:** needs, wants, SIP, emergency fund and other savings, shown like "45% spent / 50% target". Start from a suggestion for your income, or set your own in **% or ₹**.
+- **Goals:** "₹50,000 in 3 months" becomes an amount for each month, and a small bank that fills as you save.
 - **Limits:** an optional monthly limit for any spending category, with a one-tap copy from last month.
 - **Tips:** worked out on your device from your own numbers. Nothing is sent to an AI service.
 
@@ -77,6 +89,9 @@ It uses plain words instead of finance terms, is designed for phones first, and 
 
 **Everywhere**
 
+- **Private by default:** amounts are hidden behind stars when the app opens, and again after 5 minutes away.
+  Tap the eye to see them.
+- **Quick:** a tab you have already opened shows up straight away.
 - Light, dark and system themes, from a 360px phone to a desktop.
 - Keeps working when the connection drops; changes sync when you're back online.
 - Sign in with Google or email. Delete your account and its data at any time.
@@ -102,8 +117,8 @@ Set this in `.env.local`:
 NEXT_PUBLIC_MOCK_DATA=true
 ```
 
-Then run `npm run dev` and open <http://localhost:3000>. Every page fills with six months of sample data: a
-month-end salary, two credit cards, bills, limits and savings. It needs no Firebase and no sign-in, and
+Then run `npm run dev` and open <http://localhost:3000>. Every page fills with two years of sample data: a
+month-end salary, two credit cards, bills, limits, and savings goals at every stage. It needs no Firebase and no sign-in, and
 changes reset when you reload. Set it back to `false` and restart to use real data.
 
 ### Connect your own Firebase
@@ -198,6 +213,8 @@ flowchart LR
 - **A salary has a date and a month.** It keeps the day it arrived and the month it pays for, which is what
   makes month-end paydays work.
 - **The maths is testable.** Formulas are pure functions in `lib/`, away from the UI and covered by unit tests.
+- **Screens share their data.** Each list has one live connection, however many components show it, and it
+  stays ready for a minute after you leave.
 - **Data is checked twice.** zod checks forms and documents in the app, and the security rules check the
   owner, the exact fields and their values again in Firebase.
 
@@ -211,13 +228,17 @@ app/
 components/        one folder per feature, plus ui/ for shared pieces
 hooks/             live data and page logic
 lib/
-  calc.ts          month totals, limits, bills and chart numbers
+  calc.ts          month totals, limits and chart numbers
+  bills.ts         bill dates, and which payment paid what
   plan.ts          targets and tips
   payday.ts        which month a salary counts in
+  period.ts        quarters, financial years and other stretches of time
+  goals.ts         savings goals
   money.ts         paise, parsing and formatting
   dates.ts         calendar helpers
   schemas.ts       zod schemas for forms and documents
-  firestore/       everything that reads or writes the database
+  live-store.ts    live lists shared between screens
+  firestore/       database paths, checks and everything that writes
   mock/            sample data
 firestore.rules    who can read and write what
 docs/              project notes and the original spec
@@ -230,13 +251,14 @@ For the data model, design system and known gotchas, read
 
 - Your entries live under your own user ID, and the rules let only that signed-in account read or change them.
 - The app has no ads and no analytics.
-- Signing out clears the copy saved on the device. Deleting your account deletes its data too.
+- Signing out clears the copy saved on the device and everything on screen. Deleting your account deletes its data too.
 
 ## Roadmap
 
 - [x] **Phase 1:** accounts, onboarding, settings, design system
 - [x] **Phase 2:** Quick Add, History, Home
 - [x] **Phase 3:** targets, limits, categories, bills, month-end paydays, sample data
+- [x] **After Phase 3:** savings goals, longer periods in History, hidden amounts, Charts up front, faster tabs
 - [ ] **Phase 4:** trends over 6 and 12 months, CSV import and export, custom payment methods, automated tests for the security rules
 
 ## Contributing

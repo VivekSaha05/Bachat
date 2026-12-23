@@ -1,6 +1,14 @@
 "use client";
 
-import { ArrowDownLeft, ArrowRight, ArrowUpRight, ChartColumn, PiggyBank } from "lucide-react";
+import {
+  ArrowDownLeft,
+  ArrowRight,
+  ArrowUpRight,
+  ChartPie,
+  Eye,
+  EyeOff,
+  PiggyBank,
+} from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { BillsReminder } from "@/components/dashboard/bills-reminder";
@@ -10,16 +18,17 @@ import { PageHeader } from "@/components/layout/page-header";
 import { PlanLines } from "@/components/plan/plan-line";
 import { TipList } from "@/components/plan/tip-list";
 import { useQuickAdd } from "@/components/quick-add/quick-add-provider";
+import { Amount } from "@/components/ui/amount";
 import { AnimatedAmount } from "@/components/ui/animated-amount";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAddSalary } from "@/hooks/use-add-salary";
+import { useAmounts } from "@/hooks/use-amounts";
 import { useSession } from "@/hooks/use-auth";
 import { useHrefWithMonth, useMonth } from "@/hooks/use-month";
 import { usePlan } from "@/hooks/use-plan";
 import type { MonthSummary } from "@/lib/calc";
 import { dayLabel, formatMonthName, greeting, monthRange, type MonthRelation } from "@/lib/dates";
-import { formatINR } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
 /** Home answers three things: what's left, am I doing okay, and what should I do next. */
@@ -97,7 +106,7 @@ export function DashboardView() {
                 "flex items-center gap-3 bg-card px-5 py-4 text-[15px] font-semibold transition-colors duration-150 outline-none hover:bg-accent focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:ring-inset sm:px-6",
               )}
             >
-              <ChartColumn className="size-5 text-muted-foreground" aria-hidden />
+              <ChartPie className="size-5 text-muted-foreground" aria-hidden />
               <span className="flex-1">See charts</span>
               <ArrowRight className="size-4 text-muted-foreground" aria-hidden />
             </Link>
@@ -165,6 +174,7 @@ function MoneyLeft({
   relation: MonthRelation;
   monthName: string;
 }) {
+  const { hidden, toggle } = useAmounts();
   const { moneyLeft, safeToSpend, totalIncome, totalSpent, saved } = summary;
   const overspent = moneyLeft < 0;
   const total = Math.max(totalIncome, totalSpent + saved, 1);
@@ -177,13 +187,25 @@ function MoneyLeft({
     <section className="rounded-2xl border border-transparent bg-hero p-5 text-hero-foreground shadow-card sm:p-7 dark:border-border">
       <div className="grid gap-6 lg:grid-cols-2 lg:items-end lg:gap-14">
         <div className="min-w-0">
-          <h2 className="text-[15px] text-hero-muted">
-            {overspent
-              ? "Overspent"
-              : relation === "past"
-                ? `Left over in ${monthName}`
-                : "Money left"}
-          </h2>
+          <div className="-my-2 flex items-center gap-1">
+            <h2 className="text-[15px] text-hero-muted">
+              {overspent
+                ? "Overspent"
+                : relation === "past"
+                  ? `Left over in ${monthName}`
+                  : "Money left"}
+            </h2>
+            <button
+              type="button"
+              onClick={toggle}
+              aria-pressed={hidden}
+              aria-label="Hide amounts"
+              title={hidden ? "Show amounts" : "Hide amounts"}
+              className="flex size-11 items-center justify-center rounded-full text-hero-muted transition-colors duration-150 outline-none hover:text-hero-foreground focus-visible:ring-[3px] focus-visible:ring-hero-accent [&_svg]:size-5"
+            >
+              {hidden ? <EyeOff aria-hidden /> : <Eye aria-hidden />}
+            </button>
+          </div>
           <p
             className={cn(
               "mt-1 text-[2.75rem] leading-tight font-semibold tracking-[-0.045em] sm:text-6xl",
@@ -196,7 +218,7 @@ function MoneyLeft({
             <p className="num mt-1.5 text-[15px] text-hero-muted">
               About{" "}
               <span className="font-semibold text-hero-foreground">
-                {formatINR(safeToSpend.perDay)} a day
+                <Amount value={safeToSpend.perDay} /> a day
               </span>{" "}
               for {safeToSpend.daysLeft} {safeToSpend.daysLeft === 1 ? "day" : "days"}
             </p>
@@ -218,7 +240,7 @@ function MoneyLeft({
                   {p.label}
                 </dt>
                 <dd className="num mt-0.5 truncate font-semibold sm:text-lg">
-                  {formatINR(p.value)}
+                  <Amount value={p.value} />
                 </dd>
               </div>
             ))}

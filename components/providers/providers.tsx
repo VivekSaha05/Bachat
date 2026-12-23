@@ -5,18 +5,19 @@ import type { ReactNode } from "react";
 import { AuthProvider } from "@/components/providers/auth-provider";
 import { ThemeSync } from "@/components/providers/theme-sync";
 import { Toaster } from "@/components/ui/sonner";
-import { TooltipProvider } from "@/components/ui/tooltip";
 
 export function Providers({ children }: { children: ReactNode }) {
   return (
     <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
-      <TooltipProvider delayDuration={300}>
-        <AuthProvider>
-          {children}
-          <ThemeSync />
-        </AuthProvider>
-      </TooltipProvider>
-      <Toaster position="bottom-center" mobileOffset={{ bottom: 96 }} />
+      <AuthProvider>
+        {children}
+        <ThemeSync />
+      </AuthProvider>
+      {/* On phones, above the tab bar and the + button. */}
+      <Toaster
+        position="bottom-center"
+        mobileOffset={{ bottom: "calc(9.25rem + env(safe-area-inset-bottom))" }}
+      />
     </ThemeProvider>
   );
 }

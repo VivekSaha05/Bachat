@@ -172,13 +172,14 @@ service cloud.firestore {
       function validExpense(d) {
         return exactKeys(d,
             ['date', 'month', 'amount', 'categoryId', 'paymentMethod', 'note', 'createdAt', 'updatedAt'],
-            [])
+            ['goalId'])
           && isISODate(d.date)
           && isMonthKey(d.month)
           && monthMatchesDate(d)
           && isPositivePaise(d.amount)
           && isShortString(d.categoryId, 1, 100)
           && isShortString(d.paymentMethod, 1, 40)
+          && (!('goalId' in d) || isShortString(d.goalId, 1, 100))
           && isShortString(d.note, 0, 200);
       }
 
@@ -235,6 +236,30 @@ service cloud.firestore {
       match /recurringBills/{billId} {
         allow read: if isOwner(uid);
         allow create, update: if isOwner(uid) && validBill(request.resource.data);
+        allow delete: if isOwner(uid);
+      }
+
+      // ---------- savings goals ----------
+
+      // The money put in is not here: it is the expenses with this goal's id.
+      function validGoal(d) {
+        return exactKeys(d,
+            ['name', 'targetAmount', 'startingAmount', 'startMonth', 'endMonth', 'categoryId'],
+            ['createdAt', 'updatedAt'])
+          && isShortString(d.name, 1, 60)
+          && isPositivePaise(d.targetAmount)
+          && d.startingAmount is int && d.startingAmount >= 0 && d.startingAmount < d.targetAmount
+          && isMonthKey(d.startMonth)
+          && isMonthKey(d.endMonth)
+          && d.endMonth >= d.startMonth
+          && isShortString(d.categoryId, 1, 100)
+          && optionalTimestamp(d, 'createdAt')
+          && optionalTimestamp(d, 'updatedAt');
+      }
+
+      match /goals/{goalId} {
+        allow read: if isOwner(uid);
+        allow create, update: if isOwner(uid) && validGoal(request.resource.data);
         allow delete: if isOwner(uid);
       }
     }

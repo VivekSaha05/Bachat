@@ -4,12 +4,7 @@ import { Plus } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useQuickAdd } from "@/components/quick-add/quick-add-provider";
-import {
-  isActivePath,
-  TAB_ITEMS_LEFT,
-  TAB_ITEMS_RIGHT,
-  type NavItem,
-} from "@/components/layout/nav-items";
+import { isActivePath, TAB_ITEMS, type NavItem } from "@/components/layout/nav-items";
 import { useHrefWithMonth } from "@/hooks/use-month";
 import { cn } from "@/lib/utils";
 
@@ -38,7 +33,6 @@ function Tab({ item, active, href }: { item: NavItem; active: boolean; href: str
 export function BottomNav({ className }: { className?: string }) {
   const pathname = usePathname();
   const withMonth = useHrefWithMonth();
-  const quickAdd = useQuickAdd();
 
   return (
     <nav
@@ -48,40 +42,35 @@ export function BottomNav({ className }: { className?: string }) {
         className,
       )}
     >
-      <div className="safe-bottom mx-auto grid h-[calc(4rem+env(safe-area-inset-bottom))] max-w-md grid-cols-5 items-start px-2">
-        <div className="contents">
-          {TAB_ITEMS_LEFT.map((item) => (
-            <div key={item.href} className="h-16 p-1">
-              <Tab
-                item={item}
-                href={withMonth(item.href)}
-                active={isActivePath(pathname, item.href)}
-              />
-            </div>
-          ))}
-        </div>
-
-        <div className="flex h-16 items-start justify-center">
-          <button
-            type="button"
-            onClick={() => quickAdd.open()}
-            aria-label="Add money spent, saved or received"
-            className="-mt-4 flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-card ring-4 ring-background transition-transform duration-150 outline-none focus-visible:ring-ring/60 motion-safe:active:scale-95"
-          >
-            <Plus className="size-7" strokeWidth={2} aria-hidden />
-          </button>
-        </div>
-
-        {TAB_ITEMS_RIGHT.map((item) => (
-          <div key={item.href} className="h-16 p-1">
+      <ul className="safe-bottom mx-auto grid h-[calc(4rem+env(safe-area-inset-bottom))] max-w-md grid-cols-5 items-start px-2">
+        {TAB_ITEMS.map((item) => (
+          <li key={item.href} className="h-16 p-1">
             <Tab
               item={item}
               href={withMonth(item.href)}
               active={isActivePath(pathname, item.href)}
             />
-          </div>
+          </li>
         ))}
-      </div>
+      </ul>
     </nav>
+  );
+}
+
+/** Floats above the last tab, under the thumb. The page leaves room for it at the end. */
+export function AddButton({ className }: { className?: string }) {
+  const quickAdd = useQuickAdd();
+  return (
+    <button
+      type="button"
+      onClick={() => quickAdd.open()}
+      aria-label="Add money spent, saved or received"
+      className={cn(
+        "fixed right-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-40 flex size-14 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-float transition-transform duration-150 outline-none focus-visible:ring-4 focus-visible:ring-ring/60 motion-safe:active:scale-95",
+        className,
+      )}
+    >
+      <Plus className="size-7" strokeWidth={2} aria-hidden />
+    </button>
   );
 }

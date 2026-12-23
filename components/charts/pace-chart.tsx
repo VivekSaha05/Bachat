@@ -12,9 +12,10 @@ import {
   XAxis,
   YAxis,
 } from "recharts";
+import { Amount } from "@/components/ui/amount";
+import { useAmounts } from "@/hooks/use-amounts";
 import type { SpendingPace } from "@/lib/calc";
 import { formatDayMonth, formatMonthName, type MonthKey } from "@/lib/dates";
-import { formatINR, formatINRCompact } from "@/lib/money";
 
 const lastPrevious = (pace: SpendingPace) =>
   pace.points.findLast((p) => p.previous !== null)?.day ?? null;
@@ -30,6 +31,7 @@ export default function PaceChart({
   previousMonth: MonthKey;
 }) {
   const id = useId();
+  const { hidden, formatINR, formatAxis } = useAmounts();
   const compared = pace.difference !== null;
   const last = pace.points.length;
   // Every third day gives a smooth line; each point on it is still a real running total.
@@ -80,12 +82,12 @@ export default function PaceChart({
               tickMargin={8}
             />
             <YAxis
-              width={52}
+              width={hidden ? 10 : 52}
               tickCount={4}
               tickLine={false}
               axisLine={false}
               tick={{ fill: "var(--chart-axis)", fontSize: 12 }}
-              tickFormatter={(value: number) => formatINRCompact(value)}
+              tickFormatter={(value: number) => formatAxis(value)}
             />
             <Tooltip
               cursor={{ stroke: "var(--muted-foreground)", strokeWidth: 1 }}
@@ -97,7 +99,9 @@ export default function PaceChart({
                   <div className="num rounded-xl border bg-popover px-3 py-2 text-[13px] text-popover-foreground shadow-card">
                     {point.current !== null ? (
                       <p>
-                        <span className="font-semibold">{formatINR(point.current)}</span>{" "}
+                        <span className="font-semibold">
+                          <Amount value={point.current} />
+                        </span>{" "}
                         <span className="text-muted-foreground">
                           by {formatDayMonth(`${month}-${day}`)}
                         </span>
@@ -105,7 +109,9 @@ export default function PaceChart({
                     ) : null}
                     {point.previous !== null ? (
                       <p>
-                        <span className="font-semibold">{formatINR(point.previous)}</span>{" "}
+                        <span className="font-semibold">
+                          <Amount value={point.previous} />
+                        </span>{" "}
                         <span className="text-muted-foreground">
                           by {formatDayMonth(`${previousMonth}-${day}`)}
                         </span>
@@ -148,9 +154,9 @@ export default function PaceChart({
               fill="var(--brand)"
               stroke="var(--card)"
               strokeWidth={2}
-              label={({ viewBox }) => (
-                <TotalLabel viewBox={viewBox} text={formatINR(pace.current)} />
-              )}
+              label={({ viewBox }) =>
+                hidden ? null : <TotalLabel viewBox={viewBox} text={formatINR(pace.current)} />
+              }
             />
           </ComposedChart>
         </ResponsiveContainer>

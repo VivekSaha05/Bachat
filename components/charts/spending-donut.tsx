@@ -2,9 +2,10 @@
 
 import { useState } from "react";
 import { Pie, PieChart } from "recharts";
+import { Amount } from "@/components/ui/amount";
 import type { MonthSummary } from "@/lib/calc";
 import { CATEGORY_COLOR_CLASSES, CATEGORY_TYPE_META, CATEGORY_TYPES } from "@/lib/category-types";
-import { formatINR, formatPercent } from "@/lib/money";
+import { formatPercent } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import type { CategoryType } from "@/types";
 
@@ -57,7 +58,9 @@ export default function SpendingDonut({ summary }: { summary: MonthSummary }) {
         </PieChart>
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center px-8 text-center">
           <span className="text-xs text-muted-foreground">{shown?.label ?? "Money out"}</span>
-          <span className="num text-lg font-semibold">{formatINR(shown?.amount ?? total)}</span>
+          <span className="num text-lg font-semibold">
+            <Amount value={shown?.amount ?? total} />
+          </span>
           {shown ? (
             <span className="num text-xs text-muted-foreground">{formatPercent(shown.share)}</span>
           ) : null}
@@ -74,7 +77,9 @@ export default function SpendingDonut({ summary }: { summary: MonthSummary }) {
           >
             <span className={cn("size-2.5 shrink-0 rounded-full", r.color.bg)} aria-hidden />
             <span className="min-w-0 flex-1 truncate">{r.label}</span>
-            <span className="num text-muted-foreground">{formatINR(r.amount)}</span>
+            <span className="num text-muted-foreground">
+              <Amount value={r.amount} />
+            </span>
             <span className="num w-10 text-right font-semibold">{formatPercent(r.share)}</span>
           </li>
         ))}

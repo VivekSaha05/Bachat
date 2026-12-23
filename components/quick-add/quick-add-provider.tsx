@@ -11,18 +11,9 @@ import {
 } from "react";
 import { DeleteEntryDialog } from "@/components/entries/delete-entry-dialog";
 import { QuickAddSheet } from "@/components/quick-add/quick-add-sheet";
+import type { QuickAddPrefill, QuickAddSession } from "@/components/quick-add/types";
 import { useSavingsSetup } from "@/hooks/use-savings-setup";
 import type { Entry } from "@/lib/entries";
-
-export interface QuickAddPrefill {
-  kind?: "expense" | "saving" | "income";
-  categoryId?: string;
-  amount?: number;
-  date?: string;
-  /** The month a salary counts in, when it was opened from that month. */
-  month?: string;
-  note?: string;
-}
 
 interface QuickAddContextValue {
   open: (prefill?: QuickAddPrefill) => void;
@@ -32,12 +23,6 @@ interface QuickAddContextValue {
   confirmDelete: (entry: Entry) => void;
   close: () => void;
   isOpen: boolean;
-}
-
-export interface QuickAddSession {
-  session: number;
-  prefill: QuickAddPrefill;
-  entry: Entry | null;
 }
 
 const OPEN_LAYER = "[role=dialog], [role=alertdialog], [role=menu], [role=listbox]";

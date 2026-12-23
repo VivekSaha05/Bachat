@@ -1,5 +1,4 @@
 import {
-  collection,
   deleteDoc,
   deleteField,
   doc,
@@ -7,7 +6,7 @@ import {
   setDoc,
   updateDoc,
 } from "firebase/firestore";
-import { getDb } from "@/lib/firebase";
+import { userCollection } from "@/lib/firestore/refs";
 import type { Paise } from "@/types";
 
 export interface BillInput {
@@ -21,7 +20,7 @@ export interface BillInput {
   active: boolean;
 }
 
-const billsCol = (uid: string) => collection(getDb(), "users", uid, "recurringBills");
+const billsCol = (uid: string) => userCollection(uid, "recurringBills");
 
 const billFields = (input: BillInput) => ({
   name: input.name.trim(),

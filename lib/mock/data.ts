@@ -10,18 +10,21 @@ import {
   CREDIT_CARD_BILL_CATEGORY_ID,
   DEFAULT_CATEGORIES,
   defaultCategoryFields,
+  type IncomeSource,
 } from "@/lib/defaults";
 import { rupeesToPaise } from "@/lib/money";
 import { salaryDateFor, type Payday } from "@/lib/payday";
 import type {
   categoryDocSchema,
   expenseDocSchema,
+  goalDocSchema,
   incomeDocSchema,
   monthBudgetDocSchema,
   recurringBillDocSchema,
 } from "@/lib/schemas";
 
-export const MOCK_MONTHS = 6;
+/** Two years, so even a financial year in History has one before it to compare with. */
+export const MOCK_MONTHS = 24;
 /** Take-home pay in rupees, and when it arrives. */
 export const MOCK_SALARY = 100000;
 export const MOCK_PAYDAY: Payday = "end";
@@ -88,7 +91,7 @@ const EVERY_MONTH: readonly Row[] = [
   [27, "groceries", 890, "upi"],
 ];
 
-/** What makes each month different, by how many months ago it was. */
+/** What makes each month different, by how many months ago it was. Repeats every year. */
 const ONE_OFFS: Record<number, readonly Row[]> = {
   0: [[9, "gifts", 1500, "upi", "Wedding gift"]],
   1: [
@@ -99,6 +102,15 @@ const ONE_OFFS: Record<number, readonly Row[]> = {
   3: [[11, "insurance", 6200, "net-banking", "Health insurance"]],
   4: [[16, "family", 5000, "upi", "Sent home"]],
   5: [[24, "household", 2750, "debit-card", "Mixer grinder"]],
+  6: [[14, "gas", 920, "upi", "Cylinder refill"]],
+  7: [
+    [10, "travel", 12500, "upi", "Family trip"],
+    [19, "gifts", 2100, "upi", "Anniversary gift"],
+  ],
+  8: [[6, "health", 3400, "debit-card", "Health check-up"]],
+  9: [[17, "shopping", 6499, "wallet", "Office bag and shoes"]],
+  10: [[12, "family", 8000, "net-banking", "Sent home"]],
+  11: [[21, "household", 4300, "upi", "New curtains"]],
 };
 
 /** Everyday amounts drift a little; fixed bills don't. */
@@ -115,6 +127,15 @@ const FIXED = new Set([
 ]);
 const DRIFT = [1, 1.12, 0.94, 1.06, 0.88, 0.97];
 
+/** Which goal a month's savings went to. The goals themselves are in buildMockData. */
+function goalFor(categoryId: string, monthsAgo: number): string | null {
+  if (categoryId === "emergency-fund") return monthsAgo < 6 ? "safety-net" : null;
+  if (categoryId !== "other-savings") return null;
+  if (monthsAgo < 2) return "goa";
+  if (monthsAgo < 6) return "phone";
+  return monthsAgo < 9 ? "bike" : null;
+}
+
 type Doc<S extends z.ZodType> = z.input<S>;
 
 export interface MockData {
@@ -123,9 +144,10 @@ export interface MockData {
   incomes: Record<string, Doc<typeof incomeDocSchema>>;
   budgets: Record<string, Doc<typeof monthBudgetDocSchema>>;
   recurringBills: Record<string, Doc<typeof recurringBillDocSchema>>;
+  goals: Record<string, Doc<typeof goalDocSchema>>;
 }
 
-/** Six months of believable data ending today. The same day always gives the same data. */
+/** Two years of believable data ending today. The same day always gives the same data. */
 export function buildMockData(today: ISODate): MockData {
   const thisMonth = monthKeyOf(today);
   const monthsAgo = (n: number): MonthKey => addMonthsToKey(thisMonth, -n);
@@ -149,15 +171,18 @@ export function buildMockData(today: ISODate): MockData {
     incomes: {},
     budgets: {},
     recurringBills: {},
+    goals: {},
   };
 
   for (let ago = 0; ago < MOCK_MONTHS; ago++) {
     const month = monthsAgo(ago);
-    [...EVERY_MONTH, ...(ONE_OFFS[ago] ?? [])].forEach(
+    [...EVERY_MONTH, ...(ONE_OFFS[ago % 12] ?? [])].forEach(
       ([day, categoryId, rupees, method, note], i) => {
         const date = dueDateInMonth(month, day);
         if (date > today) return;
-        const amount = FIXED.has(categoryId) ? rupees : Math.round(rupees * (DRIFT[ago] ?? 1));
+        const amount = FIXED.has(categoryId)
+          ? rupees
+          : Math.round(rupees * (DRIFT[ago % DRIFT.length] ?? 1));
         data.expenses[`${month}-e${i}`] = {
           date,
           month,
@@ -165,18 +190,13 @@ export function buildMockData(today: ISODate): MockData {
           categoryId,
           paymentMethod: method,
           note: note ?? "",
+          goalId: goalFor(categoryId, ago),
           createdAt: stamp(date),
           updatedAt: stamp(date),
         };
       },
     );
-    const income = (
-      id: string,
-      day: number,
-      rupees: number,
-      source: "freelance" | "interest",
-      note = "",
-    ) => {
+    const income = (id: string, day: number, rupees: number, source: IncomeSource, note = "") => {
       const date = dueDateInMonth(month, day);
       if (date > today) return;
       data.incomes[`${month}-${id}`] = {
@@ -191,6 +211,9 @@ export function buildMockData(today: ISODate): MockData {
     };
     if (ago % 2 === 0) income("freelance", 13, 8000, "freelance", "Logo design");
     if (ago % 3 === 0) income("interest", 20, 640, "interest");
+    if (ago % 12 === 1) income("refund", 24, 1299, "refund", "Returned a shirt");
+    if (ago % 12 === 2) income("bonus", 18, 15000, "bonus", "Festival bonus");
+    if (ago % 12 === 8) income("other", 9, 2500, "other", "Sold old books");
   }
 
   // Paid on the last working day, for the month after. By then, next month's is already here.
@@ -201,7 +224,7 @@ export function buildMockData(today: ISODate): MockData {
     data.incomes[`${month}-salary`] = {
       date,
       month,
-      amount: rupeesToPaise(ago < 3 ? MOCK_SALARY : 92000),
+      amount: rupeesToPaise(ago < 3 ? MOCK_SALARY : ago < 12 ? 92000 : 88000),
       source: "salary",
       note: "",
       createdAt: stamp(date),
@@ -217,6 +240,27 @@ export function buildMockData(today: ISODate): MockData {
       month: lastMonth,
       categoryId,
       amount: rupeesToPaise(rupees),
+    };
+  }
+
+  // One of each kind: on time, a bit short, full, out of time and not started yet.
+  // Columns: id, name, rupees, already saved, months ago it began, months until it ends, category.
+  const goals: [string, string, number, number, number, number, string][] = [
+    ["safety-net", "Safety net", 60000, 0, 5, 6, "emergency-fund"],
+    ["goa", "Goa trip", 24000, 4000, 1, 3, "other-savings"],
+    ["phone", "New phone", 20000, 10000, 5, -2, "other-savings"],
+    ["bike", "Bike service", 12000, 0, 8, -6, "other-savings"],
+    ["home", "Home makeover", 60000, 5000, -1, 6, "savings"],
+  ];
+  for (const [id, name, target, starting, began, ends, categoryId] of goals) {
+    data.goals[id] = {
+      name,
+      targetAmount: rupeesToPaise(target),
+      startingAmount: rupeesToPaise(starting),
+      startMonth: monthsAgo(began),
+      endMonth: monthsAgo(-ends),
+      categoryId,
+      createdAt: added,
     };
   }
 

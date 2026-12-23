@@ -12,7 +12,7 @@ import {
   type ISODate,
   type MonthKey,
 } from "@/lib/dates";
-import type { IncomeSource } from "@/types";
+import type { IncomeSource } from "@/lib/defaults";
 
 export const PAYDAYS = ["start", "end"] as const;
 /** "start" = paid as the month begins; "end" = paid at the end, for the month that follows. */

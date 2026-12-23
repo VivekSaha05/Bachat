@@ -107,6 +107,7 @@ export function SalaryStep({
         </FieldLabel>
         <AmountInput
           id="salary"
+          reveal
           variant="hero"
           placeholder="0"
           autoFocus

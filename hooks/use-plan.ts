@@ -5,7 +5,8 @@ import { useSession } from "@/hooks/use-auth";
 import { useBills } from "@/hooks/use-bills";
 import { useMonth } from "@/hooks/use-month";
 import { useBillExpenses, useMonthEntries } from "@/hooks/use-month-entries";
-import { billStatuses, summarizeMonth } from "@/lib/calc";
+import { billStatuses } from "@/lib/bills";
+import { summarizeMonth } from "@/lib/calc";
 import { sumPaise } from "@/lib/money";
 import { buildPlan, monthTips } from "@/lib/plan";
 

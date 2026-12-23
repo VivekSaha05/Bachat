@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useMemo } from "react";
 import { useSession } from "@/hooks/use-auth";
 import { useHrefWithMonth } from "@/hooks/use-month";
-import { billsToRemind } from "@/lib/calc";
+import { billsToRemind } from "@/lib/bills";
 import { dueLabel, type ISODate } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import type { Expense, RecurringBill } from "@/types";

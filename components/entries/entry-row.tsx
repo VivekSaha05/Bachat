@@ -3,6 +3,7 @@
 import { Ellipsis, Pencil, Trash2 } from "lucide-react";
 import { CategoryIcon } from "@/components/categories/category-icon";
 import { useQuickAdd } from "@/components/quick-add/quick-add-provider";
+import { Amount } from "@/components/ui/amount";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -10,11 +11,11 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useAmounts } from "@/hooks/use-amounts";
 import { shortCategoryName } from "@/lib/category-types";
 import { formatMonthName, monthKeyOf } from "@/lib/dates";
 import { INCOME_SOURCE_META } from "@/lib/defaults";
 import { entryTitle, type Entry } from "@/lib/entries";
-import { formatINREntry } from "@/lib/money";
 import { cn } from "@/lib/utils";
 import type { Category, PaymentMethod } from "@/types";
 
@@ -33,6 +34,7 @@ export function EntryRow({
   dateLabel?: string;
   showMenu?: boolean;
 }) {
+  const { formatINREntry } = useAmounts();
   const quickAdd = useQuickAdd();
   const title = shortCategoryName(entryTitle(entry, categoryById), 26);
   const income = entry.kind === "income";
@@ -65,7 +67,7 @@ export function EntryRow({
         </span>
         <span className={cn("num shrink-0 text-[15px] font-semibold", income && "text-income")}>
           {income ? "+" : saved ? "" : "−"}
-          {formatINREntry(entry.amount)}
+          <Amount value={entry.amount} exact />
         </span>
       </button>
       {showMenu ? (

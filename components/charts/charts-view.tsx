@@ -4,9 +4,10 @@ import { ChartPie, Waves } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useMemo, useState, type ReactNode } from "react";
 import { CategoryIcon } from "@/components/categories/category-icon";
-import { MoneyFlow } from "@/components/dashboard/money-flow";
+import { MoneyFlow } from "@/components/charts/money-flow";
 import { EmptyMonth, MonthError } from "@/components/entries/month-states";
 import { PageHeader } from "@/components/layout/page-header";
+import { Amount } from "@/components/ui/amount";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useMonth } from "@/hooks/use-month";
 import { useExpenses, useMonthEntries } from "@/hooks/use-month-entries";
@@ -19,16 +20,16 @@ import {
   type SpendingPace,
 } from "@/lib/calc";
 import { addMonthsToKey, formatMonthName, type MonthKey, type MonthRelation } from "@/lib/dates";
-import { formatINR, formatPercent } from "@/lib/money";
+import { formatPercent } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
 // The chart library is large; load it after the numbers are on screen.
-const SpendingDonut = dynamic(() => import("@/components/dashboard/spending-donut"), {
+const SpendingDonut = dynamic(() => import("@/components/charts/spending-donut"), {
   ssr: false,
   loading: () => <Skeleton className="mx-auto size-[184px] rounded-full sm:mx-0" />,
 });
 
-const PaceChart = dynamic(() => import("@/components/dashboard/pace-chart"), {
+const PaceChart = dynamic(() => import("@/components/charts/pace-chart"), {
   ssr: false,
   loading: () => <Skeleton className="h-60 rounded-xl" />,
 });
@@ -222,7 +223,9 @@ function TopCategories({ summaries }: { summaries: CategorySummary[] }) {
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 text-sm">
               <span className="min-w-0 flex-1 truncate font-medium">{category.name}</span>
-              <span className="num shrink-0 font-semibold">{formatINR(spent)}</span>
+              <span className="num shrink-0 font-semibold">
+                <Amount value={spent} />
+              </span>
             </div>
             <div className="mt-2 h-1.5 rounded-full bg-muted" aria-hidden>
               <div
